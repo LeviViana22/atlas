@@ -15,6 +15,7 @@ import "./insights-responsive.css";
 
 const mediaPluralLabels: Record<MediaKind, string> = {
   album: "Albums",
+  anime: "Anime",
   book: "Books",
   game: "Games",
   manga: "Manga",

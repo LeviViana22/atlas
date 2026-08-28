@@ -226,7 +226,7 @@ function defaultProgressUnit(kind: MediaKind): WorkProgress["unit"] {
   if (kind === "album") return "tracks";
   if (kind === "book") return "pages";
   if (kind === "manga") return "chapters";
-  if (kind === "series") return "episodes";
+  if (kind === "anime" || kind === "series") return "episodes";
   return "hours";
 }
 

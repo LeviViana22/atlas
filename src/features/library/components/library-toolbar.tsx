@@ -10,6 +10,7 @@ import {
   LibraryBig,
   List,
   type LucideIcon,
+  MonitorPlay,
   PanelsTopLeft,
   SlidersHorizontal,
   Tv,
@@ -47,11 +48,12 @@ interface FilterMenuProps {
 const mediaTabs: MediaTab[] = [
   { icon: LibraryBig, label: "All media", value: "all" },
   { icon: BookOpenText, label: "Books", value: "book" },
-  { icon: Gamepad2, label: "Games", value: "game" },
-  { icon: Clapperboard, label: "Films", value: "movie" },
-  { icon: Disc3, label: "Music", value: "album" },
   { icon: PanelsTopLeft, label: "Manga", value: "manga" },
+  { icon: MonitorPlay, label: "Anime", value: "anime" },
+  { icon: Clapperboard, label: "Films", value: "movie" },
   { icon: Tv, label: "Series", value: "series" },
+  { icon: Gamepad2, label: "Games", value: "game" },
+  { icon: Disc3, label: "Music", value: "album" },
 ];
 
 const statusOptions: MenuOption[] = [

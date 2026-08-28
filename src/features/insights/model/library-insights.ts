@@ -26,7 +26,7 @@ export interface LibraryInsights {
   totalWorks: number;
 }
 
-const mediaKinds: MediaKind[] = ["book", "movie", "series", "album", "manga", "game"];
+const mediaKinds: MediaKind[] = ["book", "manga", "anime", "movie", "series", "album", "game"];
 const statuses: LibraryStatus[] = ["completed", "in-progress", "planned"];
 
 function percentage(count: number, total: number): number {

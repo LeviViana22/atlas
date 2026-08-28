@@ -1,4 +1,4 @@
-export type MediaKind = "album" | "book" | "game" | "manga" | "movie" | "series";
+export type MediaKind = "album" | "anime" | "book" | "game" | "manga" | "movie" | "series";
 
 export type LibraryStatus = "completed" | "in-progress" | "planned";
 
@@ -135,6 +135,7 @@ export interface LibraryWork extends Work {
 
 export const mediaKindLabels: Record<MediaKind, string> = {
   album: "Album",
+  anime: "Anime",
   book: "Book",
   game: "Game",
   manga: "Manga",

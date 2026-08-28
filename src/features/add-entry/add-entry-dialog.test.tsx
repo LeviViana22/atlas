@@ -72,6 +72,35 @@ describe("AddEntryDialog", () => {
     ).toBeInTheDocument();
   });
 
+  it("creates Anime entries with episode-aware metadata", async () => {
+    const user = userEvent.setup();
+    renderApp();
+
+    await user.click(await screen.findByRole("button", { name: "Quick add" }));
+    const dialog = await screen.findByRole("dialog", { name: "Add to Atlas" });
+    await user.click(within(dialog).getByRole("tab", { name: "Create manually" }));
+    await user.click(within(dialog).getByRole("button", { name: "Anime" }));
+
+    expect(within(dialog).getByLabelText("Studio *")).toBeInTheDocument();
+    expect(within(dialog).getByLabelText("Episodes")).toBeInTheDocument();
+    expect(within(dialog).getByLabelText("Format")).toBeInTheDocument();
+    expect(within(dialog).getByLabelText("Season")).toBeInTheDocument();
+    expect(within(dialog).getByLabelText("Airing status")).toBeInTheDocument();
+
+    await user.type(within(dialog).getByLabelText("Title *"), "Neon Reverie");
+    await user.type(within(dialog).getByLabelText("Studio *"), "Studio Meridian");
+    await user.click(within(dialog).getByRole("button", { name: "Create entry" }));
+    expect(
+      await within(dialog).findByRole("button", { name: "Entry created" }),
+    ).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole("button", { name: "Close add workspace" }));
+    expect(
+      await screen.findByRole("button", { name: "Open Neon Reverie details" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Anime" })).toHaveTextContent("1");
+  });
+
   it("imports a catalog result into the shared library", async () => {
     const user = userEvent.setup();
     renderApp();
@@ -104,5 +133,9 @@ describe("AddEntryDialog", () => {
     expect(within(dialog).getByText("1 connected source")).toBeInTheDocument();
     expect(within(dialog).getByRole("checkbox", { name: /Open Library/ })).toBeDisabled();
     expect(within(dialog).getByRole("checkbox", { name: /^MusicBrainz/ })).toBeEnabled();
+
+    await user.click(within(dialog).getByRole("button", { name: /^Anime/ }));
+    expect(within(dialog).getByText("0 connected sources")).toBeInTheDocument();
+    expect(within(dialog).getByRole("checkbox", { name: /^MusicBrainz/ })).toBeDisabled();
   });
 });

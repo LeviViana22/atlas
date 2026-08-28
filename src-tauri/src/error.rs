@@ -11,6 +11,8 @@ pub enum RepositoryError {
     Serialization(#[from] serde_json::Error),
     #[error("database state is unavailable")]
     StateUnavailable,
+    #[error("database migration failed: {0}")]
+    Migration(String),
     #[error("{0}")]
     Validation(String),
 }
@@ -27,6 +29,7 @@ impl From<RepositoryError> for CommandError {
         let code = match &error {
             RepositoryError::Validation(_) => "validation",
             RepositoryError::Database(_)
+            | RepositoryError::Migration(_)
             | RepositoryError::Serialization(_)
             | RepositoryError::StateUnavailable => "storage",
         };

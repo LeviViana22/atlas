@@ -1,7 +1,7 @@
 # Atlas
 
 Atlas is a private, local-first desktop library for the media that shapes a
-person's life: books, manga, comics, games, albums, movies, television shows,
+person's life: books, manga, anime, comics, games, albums, movies, television shows,
 and future media types.
 
 It is not a storefront, streaming service, social network, or productivity
@@ -113,7 +113,7 @@ beginning.
 - Keep library cards comparatively quiet: artwork, essential metadata, and
   restrained state indicators.
 - Preserve the native shape of each medium's artwork. Album covers are square;
-  books, manga, films, games, and television artwork use an A4-like portrait
+  books, manga, anime, films, games, and television artwork use an A4-like portrait
   ratio unless a specific edition requires something different. Do not crop all
   media into one universal card shape.
 - Build depth with opacity, blur, one-pixel borders, subtle monochrome noise,
@@ -280,6 +280,8 @@ The current functional surface supports:
 - Optional, development-only bootstrap of the sample library through
   `VITE_ATLAS_SEED_DEMO_DATA=true`. Real installations start empty.
 - Adding library entries manually and through provider-neutral catalog search.
+- Treating Anime as a distinct media kind with episode-aware metadata and
+  progress. It remains manual-only until its catalog provider is selected.
 - Searching Open Library from the desktop through Rust with request throttling,
   normalized work/edition results, live cover previews, and a short-lived
   in-memory response cache.

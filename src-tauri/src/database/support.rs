@@ -367,7 +367,7 @@ pub(super) fn validate_library_input(input: &AddLibraryEntryInput) -> Repository
     }
     if !matches!(
         input.kind.as_str(),
-        "album" | "book" | "game" | "manga" | "movie" | "series"
+        "album" | "anime" | "book" | "game" | "manga" | "movie" | "series"
     ) {
         return Err(RepositoryError::Validation(
             "Unsupported media type.".into(),
@@ -394,7 +394,7 @@ pub(super) fn validate_work_metadata(input: &UpdateWorkMetadataInput) -> Reposit
     }
     if !matches!(
         input.kind.as_str(),
-        "album" | "book" | "game" | "manga" | "movie" | "series"
+        "album" | "anime" | "book" | "game" | "manga" | "movie" | "series"
     ) {
         return Err(RepositoryError::Validation(
             "Unsupported media type.".into(),

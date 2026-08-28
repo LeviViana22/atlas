@@ -59,6 +59,24 @@ fn entry_input(title: &str) -> AddLibraryEntryInput {
 }
 
 #[test]
+fn persists_anime_as_a_first_class_media_kind() {
+    let database = Database::open_in_memory().expect("database");
+    let mut input = entry_input("Neon Reverie");
+    input.kind = "anime".into();
+    input.creator = "Studio Meridian".into();
+    input.progress = Some(WorkProgress {
+        current: 3.0,
+        total: 12.0,
+        unit: "episodes".into(),
+    });
+
+    let created = database.add_library_entry(input).expect("anime entry");
+
+    assert_eq!(created.kind, "anime");
+    assert_eq!(created.progress.expect("episode progress").unit, "episodes");
+}
+
+#[test]
 fn persists_imported_album_metadata_and_tracklists() {
     let database = Database::open_in_memory().expect("database");
     let mut input = entry_input("Kind of Blue");

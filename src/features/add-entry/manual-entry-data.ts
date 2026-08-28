@@ -9,6 +9,7 @@ export interface ManualFieldDefinition {
 
 export const creatorLabels: Record<MediaKind, string> = {
   album: "Primary artist",
+  anime: "Studio",
   book: "Author",
   game: "Developer or studio",
   manga: "Author",
@@ -22,6 +23,12 @@ export const manualFieldSets: Record<MediaKind, ManualFieldDefinition[]> = {
     { label: "Tracks", name: "tracks", placeholder: "0", type: "number" },
     { label: "Duration", name: "duration", placeholder: "42 minutes" },
     { label: "Release type", name: "releaseType", placeholder: "Album, EP, single…" },
+  ],
+  anime: [
+    { label: "Episodes", name: "episodes", placeholder: "0", type: "number" },
+    { label: "Format", name: "format", placeholder: "TV, movie, OVA…" },
+    { label: "Season", name: "season", placeholder: "Spring 2026" },
+    { label: "Airing status", name: "airingStatus", placeholder: "Finished or releasing" },
   ],
   book: [
     { label: "Publisher", name: "publisher", placeholder: "Publisher name" },

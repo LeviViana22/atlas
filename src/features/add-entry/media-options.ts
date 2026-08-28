@@ -4,6 +4,7 @@ import {
   Disc3,
   Gamepad2,
   type LucideIcon,
+  MonitorPlay,
   PanelsTopLeft,
   Tv,
 } from "lucide-react";
@@ -18,6 +19,7 @@ export interface MediaOption {
 export const mediaOptions: MediaOption[] = [
   { icon: BookOpenText, label: "Books", value: "book" },
   { icon: PanelsTopLeft, label: "Manga", value: "manga" },
+  { icon: MonitorPlay, label: "Anime", value: "anime" },
   { icon: Clapperboard, label: "Films", value: "movie" },
   { icon: Tv, label: "Series", value: "series" },
   { icon: Gamepad2, label: "Games", value: "game" },
