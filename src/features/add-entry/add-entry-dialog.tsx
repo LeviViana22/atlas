@@ -6,6 +6,10 @@ import { tabTransition } from "../../design-system/motion";
 import { CatalogSearchPane } from "./catalog-search-pane";
 import { ManualEntryPane } from "./manual-entry-pane";
 import "./add-entry-dialog.css";
+import "./catalog-search-pane.css";
+import "./catalog-preview.css";
+import "./manual-entry-pane.css";
+import "./add-entry-responsive.css";
 
 type AddEntryMode = "manual" | "search";
 
@@ -76,7 +80,6 @@ export function AddEntryDialog() {
               </div>
 
               <div className="add-dialog__header-actions">
-                <span>6 mock sources</span>
                 <Dialog.Close asChild>
                   <button aria-label="Close add workspace" type="button">
                     <X aria-hidden="true" size={18} />

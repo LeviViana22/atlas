@@ -1,0 +1,58 @@
+@keyframes add-overlay-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes add-workspace-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+}
+
+@media (max-width: 1180px) {
+  .add-dialog__header {
+    grid-template-columns: minmax(9rem, 1fr) auto auto;
+  }
+
+  .add-dialog__title-group p {
+    display: none;
+  }
+
+  .catalog-workspace {
+    grid-template-columns: 12rem minmax(20rem, 1fr) 18rem;
+  }
+
+  .manual-workspace {
+    grid-template-columns: 11rem minmax(22rem, 1fr) 17rem;
+  }
+
+  .manual-entry-form {
+    padding-left: var(--space-6);
+    padding-right: var(--space-6);
+  }
+}
+
+@media (max-height: 760px) {
+  .add-dialog__content {
+    grid-template-rows: 4.35rem minmax(0, 1fr);
+  }
+
+  .catalog-preview__art {
+    width: 6.75rem;
+  }
+
+  .catalog-result__copy p,
+  .catalog-preview__description {
+    display: none;
+  }
+
+  .catalog-preview__metadata {
+    margin-block: var(--space-3);
+  }
+
+  .manual-form-section {
+    padding-block: var(--space-5);
+  }
+}

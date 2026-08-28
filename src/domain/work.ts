@@ -2,6 +2,8 @@ export type MediaKind = "album" | "book" | "game" | "manga" | "movie" | "series"
 
 export type LibraryStatus = "completed" | "in-progress" | "planned";
 
+export type ArtworkOrigin = "manual" | "none" | "provider";
+
 export interface WorkProgress {
   current: number;
   total: number;
@@ -13,6 +15,22 @@ export interface WorkDetail {
   value: string;
 }
 
+export interface EditionMetadata {
+  catalogNumbers: string[];
+  countries: string[];
+  identifiers: Record<string, string[]>;
+  labels: string[];
+  languages: string[];
+  pageCount?: number;
+  physicalFormat?: string;
+  publishers: string[];
+  releaseDate?: string;
+  releaseStatus?: string;
+  subtitle?: string;
+  title?: string;
+  trackCount?: number;
+}
+
 export interface Work {
   id: string;
   title: string;
@@ -22,6 +40,11 @@ export interface Work {
   genres: string[];
   year?: number;
   artworkIndex: number;
+  artworkCardPath?: string;
+  artworkPath?: string;
+  artworkUrl?: string;
+  artworkOrigin?: ArtworkOrigin;
+  providerArtworkAvailable?: boolean;
   description: string;
 }
 
@@ -35,6 +58,7 @@ export interface Edition {
   workId: string;
   label: string;
   details: WorkDetail[];
+  metadata: EditionMetadata;
   provider?: ProviderReference;
 }
 
@@ -98,7 +122,9 @@ export interface WorkContents {
  */
 export interface LibraryWork extends Work {
   details: WorkDetail[];
+  editionLabel?: string;
   editionId?: string;
+  editionMetadata?: EditionMetadata;
   entryId?: string;
   favorite?: boolean;
   lastActivity: string;

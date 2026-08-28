@@ -1,70 +1,115 @@
-import { BadgeCheck, CircleAlert, Database, Plus, Search, SlidersHorizontal } from "lucide-react";
+import { Search } from "lucide-react";
 import { useMemo, useState } from "react";
-import { CoverArtwork } from "../../components/media/cover-artwork";
-import type { LibraryStatus } from "../../domain/work";
-import { mediaKindLabels } from "../../domain/work";
-import { useAddLibraryEntry, useLibraryWorks } from "../../hooks/use-library-data";
 import {
-  type CatalogSource,
-  catalogResults,
-  catalogSourceLabels,
-  catalogSources,
-} from "./add-entry-data";
-import { mediaOptions } from "./media-options";
-import { catalogResultToLibraryInput } from "./model/catalog-entry-mapper";
+  catalogResultToLibraryInput,
+  isCatalogResultInLibrary,
+} from "../../application/catalog-import";
+import type { CatalogEditionCandidate } from "../../application/catalog-search";
+import type { LibraryStatus } from "../../domain/work";
+import {
+  useCatalogEdition,
+  useCatalogProviders,
+  useCatalogResult,
+  useCatalogSearch,
+} from "../../hooks/use-catalog-search";
+import { useAddLibraryEntry, useLibraryWorks } from "../../hooks/use-library-data";
+import { CatalogFilterSidebar, type SearchMediaFilter } from "./catalog-filter-sidebar";
+import { CatalogResultList } from "./catalog-result-list";
+import { CatalogResultPreview } from "./catalog-result-preview";
 
 interface CatalogSearchPaneProps {
   onSwitchToManual: (title?: string) => void;
 }
 
-type SearchMediaFilter = "all" | (typeof mediaOptions)[number]["value"];
-
 export function CatalogSearchPane({ onSwitchToManual }: CatalogSearchPaneProps) {
   const addEntry = useAddLibraryEntry();
   const libraryQuery = useLibraryWorks();
-  const [addedIds, setAddedIds] = useState<string[]>([]);
-  const [enabledSources, setEnabledSources] = useState<CatalogSource[]>(
-    catalogSources.map((source) => source.id),
-  );
+  const providersQuery = useCatalogProviders();
+  const [addedKeys, setAddedKeys] = useState<string[]>([]);
+  const [disabledProviderIds, setDisabledProviderIds] = useState<string[]>([]);
+  const [language, setLanguage] = useState("any");
   const [mediaFilter, setMediaFilter] = useState<SearchMediaFilter>("all");
   const [query, setQuery] = useState("");
-  const [selectedEditions, setSelectedEditions] = useState<Record<string, string>>({});
-  const [selectedId, setSelectedId] = useState(catalogResults[0].id);
+  const [submittedQuery, setSubmittedQuery] = useState("");
+  const [selectedEditionIds, setSelectedEditionIds] = useState<Record<string, string>>({});
+  const [selectedKey, setSelectedKey] = useState<string>();
   const [status, setStatus] = useState<LibraryStatus>("planned");
-
-  const visibleResults = useMemo(() => {
-    const normalizedQuery = query.trim().toLocaleLowerCase();
-
-    return catalogResults.filter((result) => {
-      const searchableText =
-        `${result.title} ${result.creator} ${result.genres.join(" ")}`.toLocaleLowerCase();
-      const matchesQuery = !normalizedQuery || searchableText.includes(normalizedQuery);
-      const matchesKind = mediaFilter === "all" || result.kind === mediaFilter;
-      return matchesQuery && matchesKind && enabledSources.includes(result.source);
-    });
-  }, [enabledSources, mediaFilter, query]);
-
-  const selectedResult =
-    visibleResults.find((result) => result.id === selectedId) ?? visibleResults[0];
-  const selectedEdition = selectedResult
-    ? (selectedEditions[selectedResult.id] ?? selectedResult.editions[0])
+  const providers = providersQuery.data ?? [];
+  const compatibleProviders = useMemo(
+    () =>
+      providers.filter(
+        (provider) => mediaFilter === "all" || provider.supportedKinds.includes(mediaFilter),
+      ),
+    [mediaFilter, providers],
+  );
+  const enabledProviderIds = useMemo(
+    () =>
+      compatibleProviders
+        .filter((provider) => !disabledProviderIds.includes(provider.id))
+        .map((provider) => provider.id),
+    [compatibleProviders, disabledProviderIds],
+  );
+  const hasDisabledCompatibleProvider = compatibleProviders.some((provider) =>
+    disabledProviderIds.includes(provider.id),
+  );
+  const searchRequest = useMemo(
+    () => ({
+      kinds: mediaFilter === "all" ? undefined : [mediaFilter],
+      language: language === "any" ? undefined : language,
+      limit: 50,
+      providerIds: hasDisabledCompatibleProvider ? enabledProviderIds : undefined,
+      text: submittedQuery,
+    }),
+    [enabledProviderIds, hasDisabledCompatibleProvider, language, mediaFilter, submittedQuery],
+  );
+  const searchQuery = useCatalogSearch(searchRequest);
+  const results = searchQuery.data?.items ?? [];
+  const selectedSearchResult = results.find((result) => result.key === selectedKey) ?? results[0];
+  const resultQuery = useCatalogResult(selectedSearchResult);
+  const selectedResult = resultQuery.data ?? selectedSearchResult;
+  const selectedEditionCandidate = selectedResult
+    ? (selectedResult.editions.find(
+        (edition) => edition.id === selectedEditionIds[selectedResult.key],
+      ) ?? selectedResult.editions[0])
     : undefined;
+  const editionQuery = useCatalogEdition(selectedEditionCandidate);
+  const selectedEdition = editionQuery.data ?? selectedEditionCandidate;
+  const providerLabels = useMemo(
+    () => Object.fromEntries(providers.map((provider) => [provider.id, provider.label])),
+    [providers],
+  );
+  const libraryWorks = libraryQuery.data ?? [];
+  const isDuplicate = selectedResult
+    ? isCatalogResultInLibrary(selectedResult, libraryWorks)
+    : false;
+  const normalizedQuery = query.trim();
+  const canSubmit =
+    Boolean(normalizedQuery) && normalizedQuery !== submittedQuery && !searchQuery.isFetching;
 
-  const isResultInLibrary = (result: (typeof catalogResults)[number]) =>
-    Boolean(
-      result.inLibrary ||
-        libraryQuery.data?.some(
-          (work) =>
-            work.title.toLocaleLowerCase() === result.title.toLocaleLowerCase() &&
-            work.creator.toLocaleLowerCase() === result.creator.toLocaleLowerCase(),
-        ),
-    );
-  const selectedResultInLibrary = selectedResult ? isResultInLibrary(selectedResult) : false;
+  const submitSearch = () => {
+    if (!canSubmit) return;
+    addEntry.reset();
+    setSelectedEditionIds({});
+    setSelectedKey(undefined);
+    setSubmittedQuery(normalizedQuery);
+  };
 
-  const toggleSource = (source: CatalogSource) => {
-    setEnabledSources((current) =>
-      current.includes(source) ? current.filter((item) => item !== source) : [...current, source],
+  const toggleProvider = (providerId: string) => {
+    setDisabledProviderIds((current) =>
+      current.includes(providerId)
+        ? current.filter((item) => item !== providerId)
+        : [...current, providerId],
     );
+  };
+
+  const selectResult = (key: string) => {
+    addEntry.reset();
+    setSelectedKey(key);
+  };
+
+  const selectEdition = (edition: CatalogEditionCandidate) => {
+    if (!selectedResult) return;
+    setSelectedEditionIds((current) => ({ ...current, [selectedResult.key]: edition.id }));
   };
 
   const addSelectedResult = () => {
@@ -72,75 +117,34 @@ export function CatalogSearchPane({ onSwitchToManual }: CatalogSearchPaneProps) 
 
     addEntry.mutate(catalogResultToLibraryInput(selectedResult, selectedEdition, status), {
       onSuccess: () =>
-        setAddedIds((current) =>
-          current.includes(selectedResult.id) ? current : [...current, selectedResult.id],
+        setAddedKeys((current) =>
+          current.includes(selectedResult.key) ? current : [...current, selectedResult.key],
         ),
     });
   };
 
   return (
     <div className="catalog-workspace">
-      <aside className="add-entry-sidebar" aria-label="Catalog filters">
-        <div className="add-entry-sidebar__heading">
-          <SlidersHorizontal aria-hidden="true" size={15} />
-          Filters
-        </div>
-
-        <fieldset className="catalog-filter-group">
-          <legend>Media type</legend>
-          <button
-            aria-pressed={mediaFilter === "all"}
-            className="catalog-filter-button"
-            onClick={() => setMediaFilter("all")}
-            type="button"
-          >
-            <Database aria-hidden="true" size={16} />
-            <span>All media</span>
-            <small>{catalogResults.length}</small>
-          </button>
-          {mediaOptions.map(({ icon: Icon, label, value }) => (
-            <button
-              aria-pressed={mediaFilter === value}
-              className="catalog-filter-button"
-              key={value}
-              onClick={() => setMediaFilter(value)}
-              type="button"
-            >
-              <Icon aria-hidden="true" size={16} />
-              <span>{label}</span>
-              <small>{catalogResults.filter((result) => result.kind === value).length}</small>
-            </button>
-          ))}
-        </fieldset>
-
-        <fieldset className="catalog-filter-group catalog-source-filters">
-          <legend>Sources</legend>
-          {catalogSources.map((source) => (
-            <label key={source.id}>
-              <input
-                checked={enabledSources.includes(source.id)}
-                onChange={() => toggleSource(source.id)}
-                type="checkbox"
-              />
-              <span>{source.label}</span>
-              <small>{source.kinds.map((kind) => mediaKindLabels[kind]).join(" · ")}</small>
-            </label>
-          ))}
-        </fieldset>
-
-        <label className="catalog-language">
-          <span>Language</span>
-          <select defaultValue="any">
-            <option value="any">Any language</option>
-            <option value="en">English</option>
-            <option value="ja">Japanese</option>
-            <option value="pt">Portuguese</option>
-          </select>
-        </label>
-      </aside>
+      <CatalogFilterSidebar
+        enabledProviderIds={enabledProviderIds}
+        facets={searchQuery.data?.facets}
+        language={language}
+        mediaFilter={mediaFilter}
+        onLanguageChange={setLanguage}
+        onMediaFilterChange={setMediaFilter}
+        onProviderToggle={toggleProvider}
+        providers={providers}
+      />
 
       <section className="catalog-results" aria-label="Search results">
-        <div className="catalog-searchbar">
+        <form
+          aria-label="Catalog search"
+          className="catalog-searchbar"
+          onSubmit={(event) => {
+            event.preventDefault();
+            submitSearch();
+          }}
+        >
           <Search aria-hidden="true" size={18} />
           <input
             aria-label="Search external catalogs"
@@ -149,188 +153,60 @@ export function CatalogSearchPane({ onSwitchToManual }: CatalogSearchPaneProps) 
             placeholder="Search titles, creators, ISBNs, or IDs"
             value={query}
           />
-          <kbd>Enter</kbd>
-        </div>
+          <button disabled={!canSubmit} type="submit">
+            Search
+          </button>
+        </form>
 
         <div className="catalog-results__heading">
           <div>
-            <strong>{query ? "Catalog matches" : "Recommended matches"}</strong>
-            <span>Mock results from {enabledSources.length} connected sources</span>
+            <strong>{submittedQuery ? "Catalog matches" : "Catalog search"}</strong>
+            <span>
+              {enabledProviderIds.length} connected{" "}
+              {enabledProviderIds.length === 1 ? "source" : "sources"}
+            </span>
           </div>
-          <small>{visibleResults.length} results</small>
+          <small>{searchQuery.data?.total ?? 0} results</small>
         </div>
 
         <div className="catalog-result-list">
-          {visibleResults.length ? (
-            visibleResults.map((result) => {
-              const coverShape = result.kind === "album" ? "square" : "portrait";
-              return (
-                <button
-                  aria-pressed={selectedResult?.id === result.id}
-                  className="catalog-result"
-                  key={result.id}
-                  onClick={() => setSelectedId(result.id)}
-                  type="button"
-                >
-                  <div className="catalog-result__art" data-cover-shape={coverShape}>
-                    <CoverArtwork artworkIndex={result.artworkIndex} variant={coverShape} />
-                  </div>
-                  <div className="catalog-result__copy">
-                    <div className="catalog-result__title-row">
-                      <strong>{result.title}</strong>
-                      <span>{result.year}</span>
-                    </div>
-                    <span>{result.creator}</span>
-                    <div className="catalog-result__tags">
-                      <small>{mediaKindLabels[result.kind]}</small>
-                      <small>{catalogSourceLabels[result.source]}</small>
-                      {isResultInLibrary(result) ? (
-                        <small data-duplicate>In your library</small>
-                      ) : null}
-                    </div>
-                    <p>{result.description}</p>
-                  </div>
-                </button>
-              );
-            })
-          ) : (
-            <div className="catalog-empty">
-              <Search aria-hidden="true" size={22} />
-              <strong>No catalog matches</strong>
-              <span>Try another query, media type, or source.</span>
-              <button onClick={() => onSwitchToManual(query)} type="button">
-                Create “{query || "Untitled entry"}” manually
-              </button>
-            </div>
-          )}
+          <CatalogResultList
+            error={searchQuery.error}
+            isDuplicate={(result) => isCatalogResultInLibrary(result, libraryWorks)}
+            isPending={Boolean(submittedQuery) && searchQuery.isPending}
+            onRetry={() => void searchQuery.refetch()}
+            onSelect={selectResult}
+            onSwitchToManual={onSwitchToManual}
+            providerLabels={providerLabels}
+            query={submittedQuery}
+            results={results}
+            selectedKey={selectedResult?.key}
+          />
         </div>
       </section>
 
-      <aside className="catalog-preview" aria-label="Import preview">
-        {selectedResult ? (
-          <>
-            <div className="catalog-preview__topline">
-              <span>Import preview</span>
-              <span className="catalog-preview__source">
-                {catalogSourceLabels[selectedResult.source]}
-              </span>
-            </div>
-
-            <div
-              className="catalog-preview__art"
-              data-cover-shape={selectedResult.kind === "album" ? "square" : "portrait"}
-            >
-              <CoverArtwork
-                artworkIndex={selectedResult.artworkIndex}
-                variant={selectedResult.kind === "album" ? "square" : "portrait"}
-              />
-            </div>
-
-            <span className="catalog-preview__kind">{mediaKindLabels[selectedResult.kind]}</span>
-            <h2>{selectedResult.title}</h2>
-            <p className="catalog-preview__creator">
-              {selectedResult.creator} · {selectedResult.year}
-            </p>
-
-            {selectedResultInLibrary && !addedIds.includes(selectedResult.id) ? (
-              <div className="catalog-duplicate-notice">
-                <CircleAlert aria-hidden="true" size={16} />
-                <div>
-                  <strong>Possible duplicate</strong>
-                  <span>This title already exists in your library.</span>
-                </div>
-              </div>
-            ) : null}
-
-            <p className="catalog-preview__description">{selectedResult.description}</p>
-
-            <dl className="catalog-preview__metadata">
-              {selectedResult.metadata.map((item) => (
-                <div key={item.label}>
-                  <dt>{item.label}</dt>
-                  <dd>{item.value}</dd>
-                </div>
-              ))}
-            </dl>
-
-            <label className="add-entry-field">
-              <span>Edition</span>
-              <select
-                onChange={(event) =>
-                  setSelectedEditions((current) => ({
-                    ...current,
-                    [selectedResult.id]: event.target.value,
-                  }))
-                }
-                value={selectedEdition}
-              >
-                {selectedResult.editions.map((edition) => (
-                  <option key={edition}>{edition}</option>
-                ))}
-              </select>
-            </label>
-
-            <fieldset className="catalog-status-picker">
-              <legend>Add as</legend>
-              {(
-                [
-                  ["planned", "Later"],
-                  ["in-progress", "In progress"],
-                  ["completed", "Complete"],
-                ] as Array<[LibraryStatus, string]>
-              ).map(([value, label]) => (
-                <button
-                  aria-pressed={status === value}
-                  key={value}
-                  onClick={() => setStatus(value)}
-                  type="button"
-                >
-                  {label}
-                </button>
-              ))}
-            </fieldset>
-
-            <div className="catalog-preview__actions">
-              <button
-                className="button button--primary"
-                disabled={
-                  selectedResultInLibrary ||
-                  addedIds.includes(selectedResult.id) ||
-                  addEntry.isPending
-                }
-                onClick={addSelectedResult}
-                type="button"
-              >
-                {addEntry.isPending ? (
-                  "Adding…"
-                ) : addedIds.includes(selectedResult.id) ? (
-                  <>
-                    <BadgeCheck aria-hidden="true" size={16} />
-                    Added to library
-                  </>
-                ) : (
-                  <>
-                    <Plus aria-hidden="true" size={16} />
-                    {selectedResultInLibrary ? "Already in library" : "Add to library"}
-                  </>
-                )}
-              </button>
-              {addEntry.isError ? (
-                <span className="catalog-preview__error" role="alert">
-                  {addEntry.error.message}
-                </span>
-              ) : null}
-              <button
-                className="catalog-manual-link"
-                onClick={() => onSwitchToManual(query)}
-                type="button"
-              >
-                Enter different metadata manually
-              </button>
-            </div>
-          </>
-        ) : null}
-      </aside>
+      <CatalogResultPreview
+        addError={addEntry.error}
+        isAdded={selectedResult ? addedKeys.includes(selectedResult.key) : false}
+        isAdding={addEntry.isPending}
+        isPreparingEdition={editionQuery.isPending && editionQuery.fetchStatus === "fetching"}
+        isPreparingResult={resultQuery.isPending && resultQuery.fetchStatus === "fetching"}
+        isDuplicate={isDuplicate}
+        onAdd={addSelectedResult}
+        onEditionChange={selectEdition}
+        onStatusChange={setStatus}
+        onSwitchToManual={onSwitchToManual}
+        providerLabel={
+          selectedResult
+            ? (providerLabels[selectedResult.provider.providerId] ??
+              selectedResult.provider.providerId)
+            : ""
+        }
+        result={selectedResult}
+        preparationError={resultQuery.error ?? editionQuery.error}
+        selectedEdition={selectedEdition}
+        status={status}
+      />
     </div>
   );
 }

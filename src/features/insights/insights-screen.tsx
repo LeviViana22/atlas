@@ -8,7 +8,10 @@ import type { MediaKind } from "../../domain/work";
 import { mediaKindLabels } from "../../domain/work";
 import { useLibraryActivity, useLibraryWorks } from "../../hooks/use-library-data";
 import { createLibraryInsights } from "./model/library-insights";
+import "./insights-balance.css";
 import "./insights-screen.css";
+import "./insights-snapshot.css";
+import "./insights-responsive.css";
 
 const mediaPluralLabels: Record<MediaKind, string> = {
   album: "Albums",
@@ -210,7 +213,13 @@ export function InsightsScreen() {
                         type="button"
                       >
                         <span className="insight-rated__art" data-cover-shape={shape}>
-                          <CoverArtwork artworkIndex={work.artworkIndex} variant={shape} />
+                          <CoverArtwork
+                            artworkIndex={work.artworkIndex}
+                            artworkPath={work.artworkCardPath ?? work.artworkPath}
+                            artworkUrl={work.artworkUrl}
+                            title={work.title}
+                            variant={shape}
+                          />
                         </span>
                         <span className="insight-rated__copy">
                           <strong>{work.title}</strong>

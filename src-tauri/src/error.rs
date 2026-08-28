@@ -1,6 +1,8 @@
 use serde::Serialize;
 use thiserror::Error;
 
+use crate::{artwork::ArtworkError, catalog::CatalogError};
+
 #[derive(Debug, Error)]
 pub enum RepositoryError {
     #[error("database operation failed: {0}")]
@@ -30,6 +32,31 @@ impl From<RepositoryError> for CommandError {
         };
         Self {
             code,
+            message: error.to_string(),
+        }
+    }
+}
+
+impl From<CatalogError> for CommandError {
+    fn from(error: CatalogError) -> Self {
+        let code = match &error {
+            CatalogError::Request(_) | CatalogError::TemporarilyUnavailable(_) => "catalog-network",
+            CatalogError::Serialization(_) => "catalog-data",
+            CatalogError::InvalidReference(_)
+            | CatalogError::ProviderUnavailable(_)
+            | CatalogError::StateUnavailable => "catalog",
+        };
+        Self {
+            code,
+            message: error.to_string(),
+        }
+    }
+}
+
+impl From<ArtworkError> for CommandError {
+    fn from(error: ArtworkError) -> Self {
+        Self {
+            code: "artwork",
             message: error.to_string(),
         }
     }

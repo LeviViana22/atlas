@@ -1,9 +1,12 @@
+import { isTauri } from "@tauri-apps/api/core";
 import { BadgeCheck, FilePlus2, ImagePlus, Link2, Search, Sparkles } from "lucide-react";
 import { useState } from "react";
-import type { LibraryStatus, MediaKind } from "../../domain/work";
+import { CoverArtwork } from "../../components/media/cover-artwork";
+import type { EditionMetadata, LibraryStatus, MediaKind } from "../../domain/work";
 import { mediaKindLabels, statusLabels } from "../../domain/work";
 import { useAddLibraryEntry } from "../../hooks/use-library-data";
-import { creatorLabels, manualFieldSets } from "./add-entry-data";
+import { selectCoverFile } from "../../infrastructure/tauri/select-cover-file";
+import { creatorLabels, manualFieldSets } from "./manual-entry-data";
 import { mediaOptions } from "./media-options";
 
 interface ManualEntryPaneProps {
@@ -13,6 +16,8 @@ interface ManualEntryPaneProps {
 
 export function ManualEntryPane({ initialTitle, onSwitchToSearch }: ManualEntryPaneProps) {
   const createEntry = useAddLibraryEntry();
+  const [coverError, setCoverError] = useState<string | null>(null);
+  const [coverPath, setCoverPath] = useState<string | null>(null);
   const [created, setCreated] = useState(false);
   const [creator, setCreator] = useState("");
   const [description, setDescription] = useState("");
@@ -26,6 +31,21 @@ export function ManualEntryPane({ initialTitle, onSwitchToSearch }: ManualEntryP
   const completedCoreFields = [title, creator, year, genres, description].filter((value) =>
     value.trim(),
   ).length;
+  const desktop = isTauri();
+
+  const chooseCover = async () => {
+    if (!desktop) return;
+    setCoverError(null);
+    try {
+      const selected = await selectCoverFile();
+      if (selected) {
+        setCoverPath(selected);
+        setCreated(false);
+      }
+    } catch (cause) {
+      setCoverError(cause instanceof Error ? cause.message : "Atlas could not open this image.");
+    }
+  };
 
   const setDetailField = (name: string, value: string) => {
     setFields((current) => ({ ...current, [name]: value }));
@@ -73,9 +93,14 @@ export function ManualEntryPane({ initialTitle, onSwitchToSearch }: ManualEntryP
 
           createEntry.mutate(
             {
+              artworkSourcePath: coverPath ?? undefined,
               creator,
               description,
-              edition: { details, label: editionLabel },
+              edition: {
+                details,
+                label: editionLabel,
+                metadata: createManualEditionMetadata(kind, fields, year),
+              },
               genres: genres
                 .split(",")
                 .map((genre) => genre.trim())
@@ -103,11 +128,32 @@ export function ManualEntryPane({ initialTitle, onSwitchToSearch }: ManualEntryP
         </section>
 
         <section className="manual-form-section manual-basics-grid">
-          <button className="manual-cover-upload" type="button">
-            <ImagePlus aria-hidden="true" size={24} />
-            <strong>Add cover</strong>
-            <span>JPG, PNG, or WebP</span>
+          <button
+            className="manual-cover-upload"
+            disabled={!desktop}
+            onClick={chooseCover}
+            type="button"
+          >
+            {coverPath ? (
+              <CoverArtwork
+                artworkPath={coverPath}
+                className="manual-cover-upload__preview"
+                title={title}
+                variant={kind === "album" ? "square" : "portrait"}
+              />
+            ) : (
+              <>
+                <ImagePlus aria-hidden="true" size={24} />
+                <strong>Add cover</strong>
+                <span>JPG, PNG, or WebP</span>
+              </>
+            )}
           </button>
+          {coverError ? (
+            <span className="manual-cover-error" role="alert">
+              {coverError}
+            </span>
+          ) : null}
 
           <div className="manual-core-fields">
             <label className="add-entry-field add-entry-field--wide">
@@ -289,4 +335,40 @@ export function ManualEntryPane({ initialTitle, onSwitchToSearch }: ManualEntryP
       </aside>
     </div>
   );
+}
+
+function createManualEditionMetadata(
+  kind: MediaKind,
+  fields: Record<string, string>,
+  year: string,
+): EditionMetadata {
+  if (kind !== "book") {
+    return {
+      catalogNumbers: [],
+      countries: [],
+      identifiers: {},
+      labels: [],
+      languages: [],
+      publishers: [],
+    };
+  }
+
+  const isbn = fields["book-isbn"]?.replace(/[-\s]/g, "").toUpperCase();
+  const identifiers: Record<string, string[]> = {};
+  if (isbn?.length === 10) identifiers["ISBN-10"] = [isbn];
+  if (isbn?.length === 13) identifiers["ISBN-13"] = [isbn];
+  const pages = Number(fields["book-pages"]);
+  const publisher = fields["book-publisher"]?.trim();
+
+  return {
+    catalogNumbers: [],
+    countries: [],
+    identifiers,
+    labels: [],
+    languages: [],
+    pageCount: Number.isFinite(pages) && pages > 0 ? pages : undefined,
+    physicalFormat: fields["book-edition"]?.trim() || undefined,
+    publishers: publisher ? [publisher] : [],
+    releaseDate: year.trim() || undefined,
+  };
 }

@@ -12,18 +12,29 @@
 }
 
 .record-dialog__content {
-  animation: record-dialog-in 230ms var(--ease-standard);
   background: var(--surface-1);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-panel);
-  max-width: 31rem;
+  max-height: min(48rem, calc(100vh - 2rem));
+  max-width: 54rem;
   overflow: hidden;
+  will-change: transform;
   width: calc(100vw - 2rem);
 }
 
 .record-dialog__content:focus {
   outline: none;
+}
+
+.record-dialog__content form {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  max-height: min(48rem, calc(100vh - 2rem));
+}
+
+.record-dialog__tabs-root {
+  display: contents;
 }
 
 .record-dialog__content form > header {
@@ -57,7 +68,8 @@
   margin-top: 0.18rem;
 }
 
-.record-dialog__content header > button {
+.record-dialog__close,
+.record-dialog__remove-detail {
   align-items: center;
   background: transparent;
   border: 0;
@@ -67,6 +79,69 @@
   height: 2rem;
   justify-content: center;
   width: 2rem;
+}
+
+.record-dialog__tabs {
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-5);
+}
+
+.record-dialog__tab {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--text-tertiary);
+  cursor: pointer;
+  display: inline-flex;
+  font-size: 0.68rem;
+  gap: var(--space-2);
+  overflow: hidden;
+  padding: 0.55rem 0.72rem;
+  position: relative;
+  transition: color var(--duration-control) var(--ease-standard);
+}
+
+.record-dialog__tab:hover {
+  background: var(--surface-2);
+}
+
+.record-dialog__tab[aria-selected="true"] {
+  color: var(--text-primary);
+}
+
+.record-dialog__tab-indicator {
+  background: var(--surface-2);
+  border: 1px solid var(--border-subtle);
+  border-radius: inherit;
+  box-shadow: inset 0 -1px var(--accent-strong);
+  inset: 0;
+  position: absolute;
+}
+
+.record-dialog__tab-copy {
+  align-items: center;
+  display: inline-flex;
+  gap: var(--space-2);
+  position: relative;
+  z-index: 1;
+}
+
+.record-dialog__body {
+  max-height: calc(min(48rem, 100vh - 2rem) - 10.75rem);
+  min-height: 0;
+  overflow-y: auto;
+  position: relative;
+}
+
+.record-dialog__panel-stage {
+  position: relative;
+}
+
+.record-dialog__panel {
+  width: 100%;
 }
 
 .record-dialog__fields {
@@ -82,45 +157,103 @@
   gap: var(--space-2);
 }
 
-.record-dialog__fields label:last-child:nth-child(odd) {
+.record-dialog__field--wide {
   grid-column: 1 / -1;
 }
 
 .record-dialog__fields input,
-.record-dialog__fields select {
+.record-dialog__fields textarea {
   background: var(--surface-0);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
   color: var(--text-primary);
+  font: inherit;
   font-size: 0.71rem;
-  height: 2.7rem;
   outline: none;
   padding: 0 var(--space-3);
   width: 100%;
 }
 
+.record-dialog__fields input {
+  height: 2.7rem;
+}
+
+.record-dialog__fields textarea {
+  line-height: 1.65;
+  min-height: 9rem;
+  padding-bottom: var(--space-3);
+  padding-top: var(--space-3);
+  resize: vertical;
+}
+
 .record-dialog__fields input:focus,
-.record-dialog__fields select:focus {
+.record-dialog__fields textarea:focus {
   border-color: rgb(194 212 166 / 0.3);
   box-shadow: 0 0 0 3px rgb(194 212 166 / 0.07);
 }
 
-.record-dialog__progress-input {
-  align-items: center;
-  display: grid;
-  gap: var(--space-3);
-  grid-template-columns: minmax(0, 1fr) auto;
-}
-
-.record-dialog__progress-input span {
-  color: var(--text-tertiary);
-  font-size: 0.68rem;
-}
-
-.record-dialog__fields label > span {
+.record-dialog__fields label > span,
+.record-dialog__field-label {
   color: var(--text-tertiary);
   font-size: 0.64rem;
   font-weight: 590;
+}
+
+.record-dialog__detail-heading {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+}
+
+.record-dialog__add-detail {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  color: var(--accent-strong);
+  cursor: pointer;
+  display: inline-flex;
+  font-size: 0.65rem;
+  gap: var(--space-1);
+  transition: color var(--duration-control) var(--ease-standard);
+}
+
+.record-dialog__add-detail:hover {
+  color: var(--accent);
+}
+
+.record-dialog__detail-list {
+  display: grid;
+  gap: var(--space-2);
+  position: relative;
+}
+
+.record-dialog__detail-row {
+  align-items: center;
+  display: grid;
+  gap: var(--space-2);
+  grid-template-columns: minmax(8rem, 0.65fr) minmax(0, 1.35fr) auto;
+}
+
+.record-dialog__remove-detail:hover,
+.record-dialog__close:hover {
+  color: var(--text-primary);
+}
+
+.record-dialog__empty-details {
+  border: 1px dashed var(--border-subtle);
+  border-radius: var(--radius-sm);
+  color: var(--text-tertiary);
+  font-size: 0.68rem;
+  padding: var(--space-6);
+  text-align: center;
+}
+
+.record-dialog__favorite {
+  align-self: end;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  height: 2.7rem;
+  padding: 0 var(--space-3);
 }
 
 .record-dialog__content form > footer {
@@ -138,15 +271,31 @@
   font-size: 0.64rem;
 }
 
-@keyframes record-overlay-in {
-  from {
-    opacity: 0;
+@media (max-width: 620px) {
+  .record-dialog__fields {
+    grid-template-columns: 1fr;
+  }
+
+  .record-dialog__field--wide {
+    grid-column: auto;
+  }
+
+  .record-dialog__tab {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .record-dialog__content form > footer {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .record-dialog__content footer > span {
+    grid-column: 1 / -1;
   }
 }
 
-@keyframes record-dialog-in {
+@keyframes record-overlay-in {
   from {
     opacity: 0;
-    transform: translateY(10px) scale(0.985);
   }
 }

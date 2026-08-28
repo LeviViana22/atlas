@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { AppProviders } from "../../app/providers";
@@ -36,16 +36,50 @@ describe("WorkDetailsScreen", () => {
       </AppProviders>,
     );
 
-    await user.click(await screen.findByRole("button", { name: "Edit record" }));
-    await user.selectOptions(screen.getByLabelText("Status"), "in-progress");
+    await user.click(await screen.findByRole("button", { name: "Edit details" }));
+    await user.click(screen.getByRole("tab", { name: "Your record" }));
+    await user.click(screen.getByRole("combobox", { name: "Status" }));
+    await user.click(screen.getByRole("option", { name: "Saved for later" }));
     await user.clear(screen.getByLabelText("Rating out of 10"));
     await user.type(screen.getByLabelText("Rating out of 10"), "8.5");
-    await user.clear(screen.getByLabelText("Current chapters"));
-    await user.type(screen.getByLabelText("Current chapters"), "9");
+    await user.clear(screen.getByLabelText("Current progress"));
+    await user.type(screen.getByLabelText("Current progress"), "9");
     await user.click(screen.getByRole("button", { name: "Save changes" }));
 
     expect(await screen.findByText("8.5 / 10")).toBeInTheDocument();
     expect(await screen.findByText("9 of 12 chapters")).toBeInTheDocument();
+    expect(await screen.findByText("Saved for later", { selector: "strong" })).toBeInTheDocument();
+  });
+
+  it("edits work and edition metadata without changing artwork", async () => {
+    const user = userEvent.setup();
+    render(
+      <AppProviders>
+        <WorkDetailsScreen onBack={vi.fn()} workId="after-rain" />
+      </AppProviders>,
+    );
+
+    await user.click(await screen.findByRole("button", { name: "Edit details" }));
+    await user.clear(screen.getByLabelText("Title"));
+    await user.type(screen.getByLabelText("Title"), "After the Rain: Revised");
+    await user.clear(screen.getByLabelText("Genres and tags"));
+    await user.type(screen.getByLabelText("Genres and tags"), "Drama, Memory");
+    await user.click(screen.getByRole("tab", { name: "Edition" }));
+    const editionPanel = screen.getByRole("tabpanel", { name: "Edition" });
+    await user.clear(within(editionPanel).getByLabelText("Edition"));
+    await user.type(within(editionPanel).getByLabelText("Edition"), "English paperback");
+    await user.type(within(editionPanel).getByLabelText("Publisher"), "Atlas Press");
+    await user.type(within(editionPanel).getByLabelText("Pages"), "224");
+    await user.type(within(editionPanel).getByLabelText("ISBN-13"), "9780000000002");
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+    expect(
+      await screen.findByRole("heading", { name: "After the Rain: Revised" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Memory")).toBeInTheDocument();
+    expect(screen.getByText("English paperback")).toBeInTheDocument();
+    expect(screen.getByText("Atlas Press")).toBeInTheDocument();
+    expect(screen.getByText("9780000000002")).toBeInTheDocument();
   });
 
   it("removes the entry after explicit confirmation", async () => {

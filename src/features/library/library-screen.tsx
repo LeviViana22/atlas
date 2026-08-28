@@ -1,14 +1,16 @@
 import { useNavigate } from "@tanstack/react-router";
 import { AnimatePresence, motion } from "motion/react";
-import { WorkCard } from "../../components/media/work-card";
+import { useRef } from "react";
 import { pageTransition, tabTransition } from "../../design-system/motion";
 import { useLibraryWorks } from "../../hooks/use-library-data";
 import { LibraryToolbar } from "./components/library-toolbar";
+import { LibraryWorkGrid } from "./components/library-work-grid";
 import { filterLibraryWorks } from "./model/filter-library-works";
 import { useLibraryViewStore } from "./model/library-view-store";
 import "./library-screen.css";
 
 export function LibraryScreen() {
+  const resultsRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
   const libraryQuery = useLibraryWorks();
   const filter = useLibraryViewStore((state) => state.filter);
@@ -48,7 +50,7 @@ export function LibraryScreen() {
           </small>
         </div>
 
-        <div className="library-results-stage">
+        <div className="library-results-stage" ref={resultsRef}>
           <AnimatePresence initial={false}>
             {libraryQuery.isPending ? (
               <motion.div
@@ -72,24 +74,13 @@ export function LibraryScreen() {
                 <p>Atlas could not load your library.</p>
               </motion.div>
             ) : visibleWorks.length ? (
-              <motion.div
-                animate={{ opacity: 1, y: 0 }}
-                className="library-grid"
-                data-view={view}
-                exit={{ opacity: 0, y: -8 }}
-                initial={{ opacity: 0, y: 14 }}
+              <LibraryWorkGrid
                 key={`${filter}-${status}-${release}-${minimumRating}-${view}`}
-                transition={tabTransition}
-              >
-                {visibleWorks.map((work) => (
-                  <WorkCard
-                    key={work.id}
-                    onOpen={(workId) => navigate({ to: "/works/$workId", params: { workId } })}
-                    view={view}
-                    work={work}
-                  />
-                ))}
-              </motion.div>
+                onOpen={(workId) => navigate({ to: "/works/$workId", params: { workId } })}
+                scrollRef={resultsRef}
+                view={view}
+                works={visibleWorks}
+              />
             ) : (
               <motion.div
                 animate={{ opacity: 1, y: 0 }}

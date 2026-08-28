@@ -1,0 +1,42 @@
+@media (max-width: 1180px) {
+  .insight-snapshot article {
+    gap: var(--space-2);
+    padding-inline: var(--space-3);
+  }
+
+  .insights-lower-grid {
+    grid-template-columns: minmax(27rem, 1.1fr) minmax(19rem, 0.9fr);
+  }
+}
+
+@media (max-width: 1040px) {
+  .insights-screen__canvas {
+    padding-inline: var(--space-5);
+  }
+
+  .insight-snapshot__icon {
+    display: none;
+  }
+
+  .insight-snapshot article {
+    display: block;
+  }
+
+  .insight-snapshot__copy {
+    height: 100%;
+  }
+
+  .insight-balance {
+    gap: var(--space-8);
+    grid-template-columns: minmax(16rem, 0.75fr) minmax(22rem, 1.25fr);
+  }
+
+  .insights-lower-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .insight-rated__list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

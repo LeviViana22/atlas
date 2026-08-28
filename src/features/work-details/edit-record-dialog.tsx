@@ -1,29 +1,125 @@
 import * as Dialog from "@radix-ui/react-dialog";
-import { Pencil, SlidersHorizontal, X } from "lucide-react";
-import { type FormEvent, useState } from "react";
-import type { UpdateLibraryEntryInput } from "../../application/library-repository";
-import type { LibraryStatus, LibraryWork } from "../../domain/work";
-import { statusLabels } from "../../domain/work";
+import * as Tabs from "@radix-ui/react-tabs";
+import { BookOpen, Library, Pencil, SlidersHorizontal, UserRound, X } from "lucide-react";
+import { AnimatePresence, motion, useIsPresent } from "motion/react";
+import {
+  type FormEvent,
+  forwardRef,
+  type ReactNode,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import type { EditLibraryRecordInput } from "../../application/library-repository";
+import { atlasEase } from "../../design-system/motion";
+import type { LibraryWork } from "../../domain/work";
+import {
+  createEditRecordForm,
+  type EditRecordFormState,
+  type EditRecordSection,
+  toEditLibraryRecordInput,
+} from "./edit-record-form";
+import { EditionMetadataEditor } from "./edition-metadata-editor";
+import { PersonalRecordEditor } from "./personal-record-editor";
+import { WorkMetadataEditor } from "./work-metadata-editor";
 import "./edit-record-dialog.css";
 
 interface EditRecordDialogProps {
-  onSave: (patch: UpdateLibraryEntryInput) => Promise<void>;
+  onSave: (input: EditLibraryRecordInput) => Promise<void>;
   work: LibraryWork;
 }
 
+const sections = [
+  { icon: BookOpen, label: "Work", value: "work" },
+  { icon: Library, label: "Edition", value: "edition" },
+  { icon: UserRound, label: "Your record", value: "personal" },
+] as const;
+const MotionDialogContent = motion.create(Dialog.Content);
+
+const panelVariants = {
+  enter: (direction: number) => ({ opacity: 0, x: direction * 12 }),
+  exit: (direction: number) => ({ opacity: 0, x: direction * -9 }),
+  visible: { opacity: 1, x: 0 },
+};
+
+interface RecordDialogPanelProps {
+  children: ReactNode;
+  direction: number;
+  section: EditRecordSection;
+}
+
+const RecordDialogPanel = forwardRef<HTMLElement, RecordDialogPanelProps>(
+  function RecordDialogPanel({ children, direction, section }, ref) {
+    const isPresent = useIsPresent();
+
+    return (
+      <motion.section
+        animate="visible"
+        aria-hidden={isPresent ? undefined : true}
+        aria-labelledby={`record-tab-${section}`}
+        className="record-dialog__panel"
+        custom={direction}
+        exit="exit"
+        id={`record-panel-${section}`}
+        initial="enter"
+        ref={ref}
+        role="tabpanel"
+        style={{ pointerEvents: isPresent ? "auto" : "none" }}
+        transition={{ duration: 0.2, ease: atlasEase }}
+        variants={panelVariants}
+      >
+        {children}
+      </motion.section>
+    );
+  },
+);
+
 export function EditRecordDialog({ onSave, work }: EditRecordDialogProps) {
-  const [current, setCurrent] = useState(String(work.progress?.current ?? ""));
   const [error, setError] = useState("");
+  const [form, setForm] = useState(() => createEditRecordForm(work));
   const [open, setOpen] = useState(false);
+  const [panelHeight, setPanelHeight] = useState<number>();
   const [pending, setPending] = useState(false);
-  const [rating, setRating] = useState(String(work.rating ?? ""));
-  const [status, setStatus] = useState<LibraryStatus>(work.status);
+  const [section, setSection] = useState<EditRecordSection>("work");
+  const [sectionDirection, setSectionDirection] = useState(1);
+  const panelStageRef = useRef<HTMLDivElement>(null);
+  const titleInputRef = useRef<HTMLInputElement>(null);
+
+  useLayoutEffect(() => {
+    const stage = panelStageRef.current;
+    if (!stage || !open) return;
+
+    const measure = () => {
+      const nextHeight = Math.ceil(stage.getBoundingClientRect().height);
+      if (nextHeight > 0) setPanelHeight(nextHeight);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(stage);
+    return () => observer.disconnect();
+  }, [open]);
 
   const reset = () => {
-    setCurrent(String(work.progress?.current ?? ""));
     setError("");
-    setRating(String(work.rating ?? ""));
-    setStatus(work.status);
+    setForm(createEditRecordForm(work));
+    setPanelHeight(undefined);
+    setSection("work");
+    setSectionDirection(1);
+  };
+
+  const changeSection = (nextSection: EditRecordSection) => {
+    if (nextSection === section) return;
+    const currentIndex = sections.findIndex(({ value }) => value === section);
+    const nextIndex = sections.findIndex(({ value }) => value === nextSection);
+    setSectionDirection(nextIndex > currentIndex ? 1 : -1);
+    setSection(nextSection);
+  };
+
+  const changeForm = <Key extends keyof EditRecordFormState>(
+    key: Key,
+    value: EditRecordFormState[Key],
+  ) => {
+    setForm((current) => ({ ...current, [key]: value }));
   };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -31,25 +127,11 @@ export function EditRecordDialog({ onSave, work }: EditRecordDialogProps) {
     setError("");
     setPending(true);
 
-    const parsedRating = rating === "" ? undefined : Number(rating);
-    const parsedCurrent = current === "" ? undefined : Number(current);
-    const patch: UpdateLibraryEntryInput = {
-      rating: parsedRating,
-      status,
-    };
-
-    if (work.progress && parsedCurrent !== undefined) {
-      patch.progress = {
-        ...work.progress,
-        current: Math.min(Math.max(parsedCurrent, 0), work.progress.total),
-      };
-    }
-
     try {
-      await onSave(patch);
+      await onSave(toEditLibraryRecordInput(form, work));
       setOpen(false);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Your record could not be updated.");
+      setError(reason instanceof Error ? reason.message : "This record could not be updated.");
     } finally {
       setPending(false);
     }
@@ -66,80 +148,102 @@ export function EditRecordDialog({ onSave, work }: EditRecordDialogProps) {
       <Dialog.Trigger asChild>
         <button className="button work-details__secondary-action" type="button">
           <Pencil aria-hidden="true" size={15} />
-          Edit record
+          Edit details
         </button>
       </Dialog.Trigger>
 
       <Dialog.Portal>
         <Dialog.Overlay className="record-dialog__overlay">
-          <Dialog.Content className="record-dialog__content">
+          <MotionDialogContent
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            className="record-dialog__content"
+            initial={{ opacity: 0, scale: 0.985, y: 10 }}
+            onOpenAutoFocus={(event) => {
+              event.preventDefault();
+              titleInputRef.current?.focus();
+            }}
+            transition={{ duration: 0.24, ease: atlasEase }}
+          >
             <form onSubmit={handleSubmit}>
               <header>
                 <span className="record-dialog__mark">
                   <SlidersHorizontal aria-hidden="true" size={18} />
                 </span>
                 <div>
-                  <Dialog.Title>Edit your record</Dialog.Title>
+                  <Dialog.Title>Edit details</Dialog.Title>
                   <Dialog.Description>{work.title}</Dialog.Description>
                 </div>
                 <Dialog.Close asChild>
-                  <button aria-label="Close record editor" type="button">
+                  <button
+                    aria-label="Close details editor"
+                    className="record-dialog__close"
+                    type="button"
+                  >
                     <X aria-hidden="true" size={17} />
                   </button>
                 </Dialog.Close>
               </header>
 
-              <div className="record-dialog__fields">
-                <label>
-                  <span>Status</span>
-                  <select
-                    onChange={(event) => setStatus(event.target.value as LibraryStatus)}
-                    value={status}
-                  >
-                    {(Object.entries(statusLabels) as [LibraryStatus, string][]).map(
-                      ([value, label]) => (
-                        <option key={value} value={value}>
-                          {label}
-                        </option>
-                      ),
-                    )}
-                  </select>
-                </label>
+              <Tabs.Root
+                className="record-dialog__tabs-root"
+                onValueChange={(value) => changeSection(value as EditRecordSection)}
+                value={section}
+              >
+                <Tabs.List aria-label="Record sections" className="record-dialog__tabs">
+                  {sections.map(({ icon: Icon, label, value }) => (
+                    <Tabs.Trigger
+                      aria-controls={`record-panel-${value}`}
+                      className="record-dialog__tab"
+                      id={`record-tab-${value}`}
+                      key={value}
+                      value={value}
+                    >
+                      {section === value ? (
+                        <motion.span
+                          className="record-dialog__tab-indicator"
+                          layoutId="record-dialog-active-tab"
+                          transition={{ duration: 0.22, ease: atlasEase }}
+                        />
+                      ) : null}
+                      <span className="record-dialog__tab-copy">
+                        <Icon aria-hidden="true" size={15} />
+                        {label}
+                      </span>
+                    </Tabs.Trigger>
+                  ))}
+                </Tabs.List>
 
-                <label>
-                  <span>Rating out of 10</span>
-                  <input
-                    inputMode="decimal"
-                    max="10"
-                    min="1"
-                    onChange={(event) => setRating(event.target.value)}
-                    placeholder="Not rated"
-                    step="0.5"
-                    type="number"
-                    value={rating}
-                  />
-                </label>
-
-                {work.progress ? (
-                  <label>
-                    <span>Current {work.progress.unit}</span>
-                    <div className="record-dialog__progress-input">
-                      <input
-                        aria-label={`Current ${work.progress.unit}`}
-                        inputMode="decimal"
-                        max={work.progress.total}
-                        min="0"
-                        onChange={(event) => setCurrent(event.target.value)}
-                        required
-                        step="1"
-                        type="number"
-                        value={current}
-                      />
-                      <span>of {work.progress.total}</span>
-                    </div>
-                  </label>
-                ) : null}
-              </div>
+                <motion.div
+                  animate={panelHeight ? { height: panelHeight } : undefined}
+                  className="record-dialog__body"
+                  initial={false}
+                  transition={{ duration: 0.28, ease: atlasEase }}
+                >
+                  <div className="record-dialog__panel-stage" ref={panelStageRef}>
+                    <AnimatePresence custom={sectionDirection} initial={false} mode="popLayout">
+                      <RecordDialogPanel
+                        direction={sectionDirection}
+                        key={section}
+                        section={section}
+                      >
+                        {section === "work" ? (
+                          <WorkMetadataEditor
+                            form={form}
+                            onChange={changeForm}
+                            titleInputRef={titleInputRef}
+                          />
+                        ) : null}
+                        {section === "edition" ? (
+                          <EditionMetadataEditor form={form} onChange={changeForm} />
+                        ) : null}
+                        {section === "personal" ? (
+                          <PersonalRecordEditor form={form} onChange={changeForm} />
+                        ) : null}
+                      </RecordDialogPanel>
+                    </AnimatePresence>
+                  </div>
+                </motion.div>
+              </Tabs.Root>
 
               <footer>
                 <span aria-live="polite">{error}</span>
@@ -153,7 +257,7 @@ export function EditRecordDialog({ onSave, work }: EditRecordDialogProps) {
                 </button>
               </footer>
             </form>
-          </Dialog.Content>
+          </MotionDialogContent>
         </Dialog.Overlay>
       </Dialog.Portal>
     </Dialog.Root>

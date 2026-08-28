@@ -10,7 +10,20 @@ describe("InMemoryLibraryRepository", () => {
       edition: {
         details: [{ label: "Pages", value: "288" }],
         label: "Hardcover",
+        metadata: {
+          catalogNumbers: [],
+          countries: [],
+          identifiers: { "ISBN-13": ["9781736241084"] },
+          labels: [],
+          languages: ["en"],
+          publishers: ["Orchard House"],
+        },
         provider: { externalId: "quiet-geometry", providerId: "open-library" },
+      },
+      contents: {
+        heading: "Contents",
+        summary: "1 section",
+        items: [{ id: "section-1", index: "01", state: "upcoming", title: "Threshold" }],
       },
       genres: ["Essays"],
       kind: "book",
@@ -22,7 +35,9 @@ describe("InMemoryLibraryRepository", () => {
     expect(created.entryId).toBe("the-quiet-geometry:entry");
     expect(created.editionId).toBe("the-quiet-geometry:edition-1");
     expect(created.details).toContainEqual({ label: "Pages", value: "288" });
+    expect(created.editionMetadata?.identifiers["ISBN-13"]).toEqual(["9781736241084"]);
     expect((await repository.listLibraryWorks())[0].id).toBe(created.id);
+    expect((await repository.getWorkContents(created.id))?.items[0].title).toBe("Threshold");
 
     const completed = await repository.updateLibraryEntry(created.id, {
       favorite: true,
@@ -52,6 +67,55 @@ describe("InMemoryLibraryRepository", () => {
         title: "After the Rain",
       }),
     ).rejects.toThrow("already in your library");
+  });
+
+  it("edits provider metadata and personal state as one record", async () => {
+    const repository = new InMemoryLibraryRepository();
+    const current = await repository.getWorkDetails("after-rain");
+    if (!current) throw new Error("Fixture missing");
+
+    const updated = await repository.editLibraryRecord(current.id, {
+      metadata: {
+        alternateTitle: "Ameagari",
+        creator: current.creator,
+        description: "A user-edited description.",
+        edition: {
+          details: [{ label: "Language", value: "English" }],
+          label: "English paperback",
+          metadata: {
+            catalogNumbers: [],
+            countries: [],
+            identifiers: { "ISBN-13": ["9780000000002"] },
+            labels: [],
+            languages: ["en"],
+            publishers: ["Atlas Press"],
+          },
+        },
+        genres: ["Drama", "Memory"],
+        kind: current.kind,
+        title: "After the Rain: Revised",
+        year: 2021,
+      },
+      personal: {
+        clearProgress: true,
+        clearRating: true,
+        favorite: true,
+        status: "planned",
+      },
+    });
+
+    expect(updated).toMatchObject({
+      description: "A user-edited description.",
+      editionLabel: "English paperback",
+      favorite: true,
+      genres: ["Drama", "Memory"],
+      progress: undefined,
+      rating: undefined,
+      status: "planned",
+      title: "After the Rain: Revised",
+    });
+    expect(updated.details).toEqual([{ label: "Language", value: "English" }]);
+    expect(updated.editionMetadata?.publishers).toEqual(["Atlas Press"]);
   });
 
   it("creates manual collections from valid library entries", async () => {

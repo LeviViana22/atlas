@@ -25,6 +25,10 @@
       }
     ],
     "security": {
+      "assetProtocol": {
+        "enable": true,
+        "scope": ["$APPDATA/artwork/**/*"]
+      },
       "csp": null
     }
   },

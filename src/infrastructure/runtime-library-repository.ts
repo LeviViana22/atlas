@@ -4,5 +4,7 @@ import { createMockLibraryRepository } from "./mock/in-memory-library-repository
 import { TauriLibraryRepository } from "./tauri/tauri-library-repository";
 
 export function createRuntimeLibraryRepository(): LibraryRepository {
-  return isTauri() ? new TauriLibraryRepository() : createMockLibraryRepository();
+  const seedDemoData = import.meta.env.DEV && import.meta.env.VITE_ATLAS_SEED_DEMO_DATA === "true";
+
+  return isTauri() ? new TauriLibraryRepository(seedDemoData) : createMockLibraryRepository();
 }

@@ -17,7 +17,13 @@ export function CollectionArtwork({ label, works }: CollectionArtworkProps) {
           const shape = work.kind === "album" ? "square" : "portrait";
           return (
             <span data-cover-shape={shape} key={work.id}>
-              <CoverArtwork artworkIndex={work.artworkIndex} variant={shape} />
+              <CoverArtwork
+                artworkIndex={work.artworkIndex}
+                artworkPath={work.artworkCardPath ?? work.artworkPath}
+                artworkUrl={work.artworkUrl}
+                title={work.title}
+                variant={shape}
+              />
             </span>
           );
         })

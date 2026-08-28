@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import type {
   AddCollectionInput,
   AddLibraryEntryInput,
+  EditLibraryRecordInput,
   LibraryRepository,
   UpdateCollectionInput,
   UpdateLibraryEntryInput,
@@ -10,23 +11,20 @@ import type { ActivityEvent, Collection, LibraryWork, WorkContents } from "../..
 import { createSeedCollections } from "../../fixtures/library-collections";
 import { libraryWorks } from "../../fixtures/library-works";
 import { workContentsById } from "../../fixtures/work-contents";
+import { toTauriCommandError } from "./tauri-command-error";
 
-interface TauriCommandError {
-  code?: string;
-  message?: string;
-}
-
-function commandError(error: unknown): Error {
-  if (error instanceof Error) return error;
-  if (typeof error === "string") return new Error(error);
-  if (error && typeof error === "object" && "message" in error) {
-    return new Error(String((error as TauriCommandError).message));
-  }
-  return new Error("Atlas could not access local storage.");
+function createDemoLibrarySeed() {
+  return {
+    collections: createSeedCollections(),
+    contentsById: workContentsById,
+    works: libraryWorks,
+  };
 }
 
 export class TauriLibraryRepository implements LibraryRepository {
   private initialization: Promise<void> | null = null;
+
+  constructor(private readonly seedDemoData = false) {}
 
   async addCollection(input: AddCollectionInput): Promise<Collection> {
     return this.call("add_collection", { input });
@@ -42,6 +40,10 @@ export class TauriLibraryRepository implements LibraryRepository {
 
   async deleteLibraryEntry(workId: string): Promise<void> {
     return this.call("delete_library_entry", { workId });
+  }
+
+  async editLibraryRecord(workId: string, input: EditLibraryRecordInput): Promise<LibraryWork> {
+    return this.call("edit_library_record", { input, workId });
   }
 
   async getCollection(collectionId: string): Promise<Collection | null> {
@@ -68,6 +70,14 @@ export class TauriLibraryRepository implements LibraryRepository {
     return this.call("list_library_works");
   }
 
+  async replaceWorkArtwork(workId: string, sourcePath: string): Promise<LibraryWork> {
+    return this.call("replace_work_artwork", { sourcePath, workId });
+  }
+
+  async restoreProviderArtwork(workId: string): Promise<LibraryWork> {
+    return this.call("restore_provider_artwork", { workId });
+  }
+
   async updateLibraryEntry(workId: string, patch: UpdateLibraryEntryInput): Promise<LibraryWork> {
     return this.call("update_library_entry", { patch, workId });
   }
@@ -78,17 +88,17 @@ export class TauriLibraryRepository implements LibraryRepository {
 
   private ensureInitialized(): Promise<void> {
     if (!this.initialization) {
-      this.initialization = invoke("initialize_library", {
-        input: {
-          collections: createSeedCollections(),
-          contentsById: workContentsById,
-          works: libraryWorks,
-        },
-      })
+      const initialize = this.seedDemoData
+        ? Promise.resolve(createDemoLibrarySeed()).then((input) =>
+            invoke("initialize_library", { input }),
+          )
+        : Promise.resolve();
+      this.initialization = initialize
+        .then(() => invoke("optimize_legacy_artwork"))
         .then(() => undefined)
         .catch((error: unknown) => {
           this.initialization = null;
-          throw commandError(error);
+          throw toTauriCommandError(error, "Atlas could not initialize local storage.");
         });
     }
     return this.initialization;
@@ -99,7 +109,7 @@ export class TauriLibraryRepository implements LibraryRepository {
     try {
       return await invoke<T>(command, args);
     } catch (error) {
-      throw commandError(error);
+      throw toTauriCommandError(error, "Atlas could not access local storage.");
     }
   }
 }

@@ -4,14 +4,17 @@ import { CoverArtwork } from "../../components/media/cover-artwork";
 import { ConfirmationDialog } from "../../components/ui/confirmation-dialog";
 import { IconButton } from "../../components/ui/icon-button";
 import { pageTransition } from "../../design-system/motion";
+import { editionMetadataDetails } from "../../domain/edition-metadata";
 import { mediaKindLabels, statusLabels } from "../../domain/work";
 import {
   useDeleteLibraryEntry,
+  useEditLibraryRecord,
   useLibraryWork,
   useLibraryWorkContents,
   useUpdateLibraryEntry,
 } from "../../hooks/use-library-data";
 import { EditRecordDialog } from "./edit-record-dialog";
+import { WorkArtworkControl } from "./work-artwork-control";
 import { WorkContentList } from "./work-content-list";
 import { WorkNotFoundScreen } from "./work-not-found-screen";
 import "./work-details-hero.css";
@@ -31,6 +34,7 @@ export function WorkDetailsScreen({
   const workQuery = useLibraryWork(workId);
   const contentsQuery = useLibraryWorkContents(workId);
   const deleteEntry = useDeleteLibraryEntry(workId);
+  const editRecord = useEditLibraryRecord(workId);
   const updateEntry = useUpdateLibraryEntry(workId);
   const work = workQuery.data;
 
@@ -57,6 +61,11 @@ export function WorkDetailsScreen({
       ? 100
       : Math.round((work.progress.current / work.progress.total) * 100)
     : null;
+  const structuredEditionDetails = editionMetadataDetails(work.editionMetadata, work.kind);
+  const structuredLabels = new Set(
+    structuredEditionDetails.map((detail) => detail.label.toLocaleLowerCase()),
+  );
+  if (Object.keys(work.editionMetadata?.identifiers ?? {}).length) structuredLabels.add("isbn");
 
   return (
     <motion.main
@@ -69,7 +78,10 @@ export function WorkDetailsScreen({
         <section className="work-details__hero" aria-labelledby="work-title">
           <CoverArtwork
             artworkIndex={work.artworkIndex}
+            artworkPath={work.artworkPath}
+            artworkUrl={work.artworkUrl}
             className="work-details__backdrop"
+            title={work.title}
             variant="landscape"
           />
 
@@ -79,13 +91,7 @@ export function WorkDetailsScreen({
           </button>
 
           <div className="work-details__hero-content">
-            <div className="work-details__artwork-frame" data-cover-shape={coverShape}>
-              <CoverArtwork
-                artworkIndex={work.artworkIndex}
-                className="work-details__artwork"
-                variant={coverShape}
-              />
-            </div>
+            <WorkArtworkControl coverShape={coverShape} work={work} />
 
             <div className="work-details__introduction">
               <div className="work-details__labels">
@@ -127,12 +133,12 @@ export function WorkDetailsScreen({
                   <Star aria-hidden="true" fill={favorite ? "currentColor" : "none"} size={17} />
                 </IconButton>
                 <EditRecordDialog
-                  onSave={(patch) => updateEntry.mutateAsync(patch).then(() => undefined)}
+                  onSave={(input) => editRecord.mutateAsync(input).then(() => undefined)}
                   work={work}
                 />
                 <ConfirmationDialog
                   confirmLabel="Remove from library"
-                  description={`This removes ${work.title}, its Atlas activity, and its collection memberships. Files on your computer will not be touched.`}
+                  description={`This removes ${work.title}, its Atlas activity, collection memberships, and unshared managed artwork. Original media files are never touched.`}
                   onConfirm={() =>
                     deleteEntry.mutateAsync().then(() => {
                       onBack();
@@ -210,12 +216,25 @@ export function WorkDetailsScreen({
             <section>
               <h2>Details</h2>
               <dl className="work-details__metadata">
-                {work.details.map((detail) => (
-                  <div key={detail.label}>
-                    <dt>{detail.label}</dt>
-                    <dd>{detail.value}</dd>
+                {work.editionLabel ? (
+                  <div>
+                    <dt>Edition</dt>
+                    <dd>{work.editionLabel}</dd>
                   </div>
-                ))}
+                ) : null}
+                {work.details
+                  .filter(
+                    (detail) =>
+                      detail.label.toLocaleLowerCase() !== "edition" &&
+                      !structuredLabels.has(detail.label.toLocaleLowerCase()),
+                  )
+                  .concat(structuredEditionDetails)
+                  .map((detail) => (
+                    <div key={`${detail.label}-${detail.value}`}>
+                      <dt>{detail.label}</dt>
+                      <dd>{detail.value}</dd>
+                    </div>
+                  ))}
               </dl>
             </section>
 

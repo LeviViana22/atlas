@@ -1,0 +1,14 @@
+{
+  "works": [{ "key": "/works/OL19754736W" }],
+  "title": "Killing Commendatore",
+  "subtitle": "A Novel",
+  "publishers": ["Alfred A. Knopf"],
+  "publish_date": "2018",
+  "key": "/books/OL35887141M",
+  "isbn_10": ["052552004X"],
+  "isbn_13": ["9780525520047"],
+  "languages": [{ "key": "/languages/eng" }],
+  "covers": [12498354],
+  "physical_format": "Hardcover",
+  "number_of_pages": 704
+}

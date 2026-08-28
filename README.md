@@ -12,8 +12,9 @@ and how your taste changed over time.
 > **Current project phase:** local functional foundation. The Windows Tauri app
 > persists the library, personal state, activity, contents, and collections in
 > SQLite. Browser development and tests use the matching in-memory adapter.
-> External metadata providers are the next architectural decision and are not
-> connected yet.
+> Desktop catalog search uses the first real Rust provider adapter for Open
+> Library. Imported and manually selected covers are normalized into managed
+> local artwork assets; browser development retains a deterministic catalog mock.
 
 The initial prototype targets **Windows only** and opens maximized as a
 full-screen workspace while retaining the normal Windows window controls. Other
@@ -84,8 +85,8 @@ The principal application areas are:
 - **Collections:** manual lists and, later, saved rule-based collections.
 - **Insights:** restrained summaries of habits and history. This is not a
   competitive dashboard and should not gamify consumption.
-- **Quick add:** a keyboard-friendly search-and-add flow, backed by mocks during
-  the visual phase and metadata providers later.
+- **Quick add:** a keyboard-friendly search-and-add flow. The desktop uses real
+  provider adapters; browser development and deterministic tests use mocks.
 - **Settings:** appearance, data location, backup and restore, provider
   configuration, accessibility, and application preferences.
 
@@ -233,6 +234,16 @@ rules, interaction tests, TypeScript validation, and the production frontend
 build. The native build additionally requires the stable Rust MSVC toolchain and
 the standard Windows Tauri prerequisites.
 
+Open Library and MusicBrainz calls are identified by Atlas and throttled to one
+request per second per provider. Forks may set `ATLAS_PROVIDER_CONTACT` to their
+own project URL or contact email before starting Tauri; Rust includes it in the
+provider User-Agent:
+
+```powershell
+$env:ATLAS_PROVIDER_CONTACT = "https://your-project-contact.example"
+pnpm tauri dev
+```
+
 ## Application architecture
 
 The UI depends on application-facing contracts, never directly on SQLite,
@@ -266,18 +277,75 @@ membership. Foreign-key cascades protect dependent personal data.
 
 The current functional surface supports:
 
-- Durable one-time bootstrap of the sample library in the Windows app.
-- Adding library entries manually and through the provider-neutral search mock.
+- Optional, development-only bootstrap of the sample library through
+  `VITE_ATLAS_SEED_DEMO_DATA=true`. Real installations start empty.
+- Adding library entries manually and through provider-neutral catalog search.
+- Searching Open Library from the desktop through Rust with request throttling,
+  normalized work/edition results, live cover previews, and a short-lived
+  in-memory response cache.
+- Hydrating only the selected Open Library edition and preserving structured
+  publisher, publication date, format, page count, language, ISBN, localized
+  title, and edition-cover metadata. Canonical work titles remain available as
+  alternates when a matching translated edition becomes the display title.
+- Searching MusicBrainz release groups, expanding releases only for the selected
+  album, and hydrating only the chosen pressing. Release MBIDs, labels, catalog
+  numbers, barcode, country, status, date, format, language, and track count are
+  stored as structured edition metadata.
+- Importing MusicBrainz media and recordings as a local track list with disc/
+  track positions and durations. MusicBrainz editorial descriptions are left
+  blank and remain user-editable.
+- Loading release covers from Cover Art Archive with release-group fallback,
+  then applying the same local validation, optimization, deduplication, and
+  manual-override behavior used for book covers.
+- Importing Open Library and manually selected cover art into the private
+  application-data artwork store. Atlas validates and orients JPEG, PNG, and
+  WebP inputs, then creates a compact card JPEG and a larger detail JPEG instead
+  of retaining arbitrary multi-megabyte source files.
+- Keeping provider and manual artwork references separate. Manual artwork wins
+  without destroying the provider asset, so item details can restore the
+  provider cover. Content hashes deduplicate identical imports and replacement
+  or deletion removes assets once nothing references them.
+- Migrating cover files created by the earlier artwork cache into the optimized
+  asset model the first time the current desktop repository starts.
+- Native image lazy-loading on every cover plus row virtualization when a
+  filtered library grid or list exceeds 80 works.
 - Updating status, rating, progress, and favorites with activity history.
+- Editing work, edition, and personal metadata in one local record editor.
+  Manual metadata is marked as authoritative for future provider refreshes.
 - Removing library entries after explicit confirmation.
 - Creating, editing, reordering membership through selection, and deleting
   manual collections without deleting their works.
 - Matching in-memory behavior for browser development and deterministic tests.
 
-The next decision is metadata provider selection and normalization. Still
-deferred are artwork downloads and caching, user-owned media attachment and
-internal viewers, import/export and backups, synchronization, accounts, and
-telemetry.
+Provider request flows and persisted mappings are recorded in
+[`docs/providers/open-library.md`](docs/providers/open-library.md) and
+[`docs/providers/musicbrainz.md`](docs/providers/musicbrainz.md).
+
+Still deferred are provider artwork refresh, user-owned media attachment and
+internal viewers, import/export and backups,
+synchronization, accounts, and telemetry.
+
+### Catalog discovery boundary
+
+Catalog discovery is separate from personal-library persistence. The Add Entry
+feature depends on the provider-neutral `CatalogSearchService` contract through
+TanStack Query; it does not import catalog fixtures, provider response types, or
+provider-specific IDs. Search requests contain text and optional media,
+language, and provider filters. Results contain normalized works, editions,
+optional imported contents, provider references, and aggregate facets.
+Providers may hydrate a conceptual result before hydrating its selected edition;
+this supports MusicBrainz release groups without eagerly fetching every pressing
+during search. External discovery is explicitly submitted with Enter or the
+Search button, so pauses while typing never queue provider requests. Media
+filters disable incompatible providers without forgetting the user's source
+choices. Transient MusicBrainz failures use a bounded provider-side retry policy;
+the UI exposes a manual retry after that policy is exhausted.
+
+Desktop runtime composition uses the Tauri catalog adapter backed by Rust Open
+Library and MusicBrainz providers. Browser development and deterministic tests use the mock
+adapter. Mock catalog fixtures must not become a fallback for a desktop provider
+failure or be reachable through production runtime composition. Raw provider
+responses remain behind Rust normalization and never cross into feature code.
 
 ### Rust core responsibilities
 
@@ -306,14 +374,20 @@ future product and architecture decision; the visual phase must not assume one
 storage model. Format support, media engines, transcoding, DRM, and attachment
 flows remain deferred until the functional phase.
 
-SQLite stores structured data and local asset references. Covers and backdrops
-live in the application data directory as files rather than database blobs. A
-backup must eventually contain both the database and referenced local assets.
+SQLite stores structured data and local asset references. On Windows, the
+database and managed artwork live below Atlas's private roaming application-data
+directory (`app.atlas.desktop`); they are not written into the Git checkout.
+Covers live as files rather than database blobs, with content-addressed card and
+detail variants recorded by the `artwork_assets` table. A backup must eventually
+contain both the database and referenced local assets.
 
 Provider metadata follows this precedence model:
 
 ```text
-raw provider response -> normalized catalog value -> optional manual override
+raw provider response -> normalized catalog value -> managed provider asset
+                                                     |
+                                                     v
+                                           optional manual asset override
 ```
 
 Raw responses are cache/debug material, normalized values are provider-neutral,
@@ -380,13 +454,15 @@ atlas/
     ├── migrations/                # Ordered SQLite migrations
     └── src/
         ├── lib.rs                 # Tauri setup and composition root
-        ├── commands/              # Thin IPC command handlers
-        ├── application/           # Rust use cases and ports
-        ├── domain/                # Core entities and invariants
-        └── infrastructure/
-            ├── database/          # SQLite repositories
-            ├── filesystem/        # Asset and backup storage
-            └── providers/         # Future metadata providers
+        ├── commands.rs            # Thin IPC command handlers
+        ├── models.rs              # Persisted domain and IPC models
+        ├── catalog.rs             # Catalog module boundary
+        ├── catalog/               # Provider contract, service, and adapters
+        │   ├── service.rs
+        │   ├── provider.rs
+        │   └── open_library.rs
+        ├── database.rs            # Persistence module boundary
+        └── database/              # SQLite repositories and support modules
 ```
 
 Directories should be created when their first real file is added. Do not commit

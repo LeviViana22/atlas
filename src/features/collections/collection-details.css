@@ -1,0 +1,137 @@
+.collection-detail__back {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  display: inline-flex;
+  font-size: 0.7rem;
+  gap: var(--space-2);
+  margin-bottom: var(--space-5);
+  padding: var(--space-2) 0;
+  width: fit-content;
+}
+
+.collection-detail__back:hover {
+  color: var(--text-primary);
+}
+
+.collection-detail__hero {
+  align-items: center;
+  border-bottom: 1px solid var(--border-subtle);
+  display: grid;
+  gap: var(--space-10);
+  grid-template-columns: minmax(20rem, 0.9fr) minmax(24rem, 1.1fr);
+  padding-bottom: var(--space-10);
+}
+
+.collection-detail__hero .collection-artwork {
+  max-width: 34rem;
+}
+
+.collection-detail__intro > p {
+  color: var(--text-tertiary);
+  font-size: 0.76rem;
+  line-height: 1.65;
+  margin-top: var(--space-4);
+  max-width: 42rem;
+}
+
+.collection-detail__title-row {
+  align-items: center;
+  display: flex;
+  gap: var(--space-5);
+  justify-content: space-between;
+}
+
+.collection-detail__actions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: var(--space-2);
+}
+
+.collection-detail__delete {
+  color: #e1aaa0;
+}
+
+.collection-detail__delete:hover {
+  background: rgb(208 112 95 / 0.12);
+  border-color: rgb(208 112 95 / 0.22);
+}
+
+.collection-detail__intro dl {
+  border-top: 1px solid var(--border-subtle);
+  display: grid;
+  gap: var(--space-5);
+  grid-template-columns: 0.55fr 1.2fr 1fr;
+  margin: var(--space-6) 0 0;
+  padding-top: var(--space-5);
+}
+
+.collection-detail__intro dl > div {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.collection-detail__intro dt,
+.collection-detail__intro dd {
+  font-size: 0.64rem;
+  margin: 0;
+}
+
+.collection-detail__intro dt {
+  color: var(--text-tertiary);
+}
+
+.collection-detail__intro dd {
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.collection-detail__works {
+  padding-top: var(--space-8);
+}
+
+.collection-detail__works > header {
+  align-items: end;
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: var(--space-5);
+}
+
+.collection-detail__works h2 {
+  font-size: 1.2rem;
+}
+
+.collection-detail__works > header > span {
+  color: var(--text-tertiary);
+  font-size: 0.64rem;
+}
+
+.collection-detail__grid {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+}
+
+.collection-detail__empty {
+  min-height: 18rem;
+}
+
+.collection-detail--state {
+  align-items: center;
+  color: var(--text-tertiary);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  justify-content: center;
+}
+
+.collection-detail--state h1 {
+  color: var(--text-primary);
+  font-size: 1.2rem;
+}

@@ -1,5 +1,5 @@
 import { RouterProvider } from "@tanstack/react-router";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 import { AppProviders } from "../../app/providers";
@@ -28,15 +28,25 @@ describe("AddEntryDialog", () => {
     await user.click(await screen.findByRole("button", { name: "Quick add" }));
     const dialog = await screen.findByRole("dialog", { name: "Add to Atlas" });
 
-    await user.type(
-      within(dialog).getByRole("textbox", { name: "Search external catalogs" }),
-      "After the Rain",
-    );
-    await user.click(within(dialog).getByRole("button", { name: /After the Rain/ }));
+    const searchInput = within(dialog).getByRole("textbox", {
+      name: "Search external catalogs",
+    });
+    fireEvent.change(searchInput, {
+      target: { value: "After the Rain" },
+    });
+    expect(
+      within(dialog).queryByRole("button", { name: /After the Rain/ }),
+    ).not.toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole("button", { name: "Search" }));
+    await user.click(await within(dialog).findByRole("button", { name: /After the Rain/ }));
+
+    await user.type(searchInput, " revised");
+    expect(within(dialog).getByRole("button", { name: /After the Rain/ })).toBeInTheDocument();
 
     expect(within(dialog).getByText("Possible duplicate")).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: "Already in library" })).toBeDisabled();
-  });
+  }, 10_000);
 
   it("switches to media-aware manual creation", async () => {
     const user = userEvent.setup();
@@ -45,7 +55,7 @@ describe("AddEntryDialog", () => {
     await user.click(await screen.findByRole("button", { name: "Quick add" }));
     const dialog = await screen.findByRole("dialog", { name: "Add to Atlas" });
     await user.click(within(dialog).getByRole("tab", { name: "Create manually" }));
-    await user.click(within(dialog).getByRole("button", { name: "Music" }));
+    await user.click(within(dialog).getByRole("button", { name: /^Music/ }));
 
     await user.type(within(dialog).getByLabelText("Title *"), "Aperture Studies");
     await user.type(within(dialog).getByLabelText("Primary artist *"), "Lena Park");
@@ -68,8 +78,12 @@ describe("AddEntryDialog", () => {
 
     await user.click(await screen.findByRole("button", { name: "Quick add" }));
     const dialog = await screen.findByRole("dialog", { name: "Add to Atlas" });
+    await user.type(
+      within(dialog).getByRole("textbox", { name: "Search external catalogs" }),
+      "The Quiet Geometry{Enter}",
+    );
 
-    await user.click(within(dialog).getByRole("button", { name: "Add to library" }));
+    await user.click(await within(dialog).findByRole("button", { name: "Add to library" }));
     expect(await within(dialog).findByRole("button", { name: "Added to library" })).toBeDisabled();
 
     await user.click(within(dialog).getByRole("button", { name: "Close add workspace" }));
@@ -77,5 +91,18 @@ describe("AddEntryDialog", () => {
       await screen.findByRole("button", { name: "Open The Quiet Geometry details" }),
     ).toBeInTheDocument();
     expect(screen.getByText("Showing 9 of 9")).toBeInTheDocument();
+  });
+
+  it("only enables sources compatible with the selected media type", async () => {
+    const user = userEvent.setup();
+    renderApp();
+
+    await user.click(await screen.findByRole("button", { name: "Quick add" }));
+    const dialog = await screen.findByRole("dialog", { name: "Add to Atlas" });
+    await user.click(within(dialog).getByRole("button", { name: /^Music/ }));
+
+    expect(within(dialog).getByText("1 connected source")).toBeInTheDocument();
+    expect(within(dialog).getByRole("checkbox", { name: /Open Library/ })).toBeDisabled();
+    expect(within(dialog).getByRole("checkbox", { name: /^MusicBrainz/ })).toBeEnabled();
   });
 });

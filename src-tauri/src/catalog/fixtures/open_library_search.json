@@ -1,0 +1,37 @@
+{
+  "numFound": 1,
+  "start": 0,
+  "docs": [
+    {
+      "author_name": ["Frank Herbert"],
+      "cover_i": 11481354,
+      "first_publish_year": 1965,
+      "first_sentence": ["Set on the desert planet Arrakis."],
+      "key": "/works/OL893414W",
+      "language": ["eng", "por", "eng"],
+      "number_of_pages_median": 607,
+      "subject": [
+        "Science fiction",
+        "nyt:trade-fiction-paperback=2021-11-07",
+        "Ecology",
+        "award:hugo_award=novel"
+      ],
+      "title": "Dune",
+      "editions": {
+        "docs": [
+          {
+            "cover_i": 11481354,
+            "isbn": ["0441172717", "9780441172719"],
+            "key": "/books/OL24981555M",
+            "language": ["eng"],
+            "number_of_pages": 688,
+            "physical_format": "Paperback",
+            "publish_date": ["August 2005"],
+            "publisher": ["Ace"],
+            "title": "Dune"
+          }
+        ]
+      }
+    }
+  ]
+}

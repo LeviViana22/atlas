@@ -27,7 +27,10 @@ export function WorkCard({ view, work, onOpen }: WorkCardProps) {
       <div className="work-card__cover-wrap" data-cover-shape={coverShape}>
         <CoverArtwork
           artworkIndex={work.artworkIndex}
+          artworkPath={work.artworkCardPath ?? work.artworkPath}
+          artworkUrl={work.artworkUrl}
           className="work-card__cover"
+          title={work.title}
           variant={coverShape}
         />
         <span className="work-card__kind">{mediaKindLabels[work.kind]}</span>

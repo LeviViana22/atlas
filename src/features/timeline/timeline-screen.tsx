@@ -146,7 +146,13 @@ export function TimelineScreen() {
                             <EventIcon aria-hidden="true" size={15} />
                           </span>
                           <span className="timeline-event__art" data-cover-shape={coverShape}>
-                            <CoverArtwork artworkIndex={work.artworkIndex} variant={coverShape} />
+                            <CoverArtwork
+                              artworkIndex={work.artworkIndex}
+                              artworkPath={work.artworkCardPath ?? work.artworkPath}
+                              artworkUrl={work.artworkUrl}
+                              title={work.title}
+                              variant={coverShape}
+                            />
                           </span>
                           <span className="timeline-event__copy">
                             <span className="timeline-event__action">{event.label}</span>

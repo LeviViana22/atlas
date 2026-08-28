@@ -5,6 +5,7 @@ import type { Collection, LibraryWork } from "../../domain/work";
 import { mediaKindLabels } from "../../domain/work";
 import { useAddCollection, useUpdateCollection } from "../../hooks/use-library-data";
 import { CollectionArtwork } from "./collection-artwork";
+import "./collection-dialog.css";
 
 interface CreateCollectionDialogProps {
   onCreated: (collectionId: string) => void;
@@ -141,7 +142,7 @@ function CollectionDialog({ collection, onSaved, works }: CollectionDialogProps)
                   />
 
                   <label>
-                    <span>Name</span>
+                    <span className="collection-dialog__field-label">Name</span>
                     <input
                       maxLength={80}
                       onChange={(event) => setName(event.target.value)}
@@ -152,7 +153,7 @@ function CollectionDialog({ collection, onSaved, works }: CollectionDialogProps)
                   </label>
 
                   <label>
-                    <span>Description</span>
+                    <span className="collection-dialog__field-label">Description</span>
                     <textarea
                       maxLength={240}
                       onChange={(event) => setDescription(event.target.value)}

@@ -1,0 +1,21 @@
+{
+  "created": "2026-08-28T00:00:00Z",
+  "count": 1,
+  "offset": 0,
+  "release-groups": [
+    {
+      "id": "1dca8916-8a9d-4443-85f6-7474ba6c5c50",
+      "score": 100,
+      "title": "Kind of Blue",
+      "first-release-date": "1959-08-17",
+      "primary-type": "Album",
+      "secondary-types": [],
+      "artist-credit": [
+        { "name": "Miles Davis", "joinphrase": "" }
+      ],
+      "genres": [
+        { "name": "modal jazz", "count": 5 }
+      ]
+    }
+  ]
+}

@@ -62,7 +62,10 @@ export function NowScreen() {
             >
               <CoverArtwork
                 artworkIndex={featuredWork.artworkIndex}
+                artworkPath={featuredWork.artworkPath}
+                artworkUrl={featuredWork.artworkUrl}
                 className="now-featured__art"
+                title={featuredWork.title}
                 variant="landscape"
               />
               <div className="now-featured__content">
@@ -128,6 +131,9 @@ export function NowScreen() {
                       >
                         <CoverArtwork
                           artworkIndex={work.artworkIndex}
+                          artworkPath={work.artworkCardPath ?? work.artworkPath}
+                          artworkUrl={work.artworkUrl}
+                          title={work.title}
                           variant={work.kind === "album" ? "square" : "portrait"}
                         />
                       </span>

@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
   AddCollectionInput,
   AddLibraryEntryInput,
+  EditLibraryRecordInput,
   UpdateCollectionInput,
   UpdateLibraryEntryInput,
 } from "../application/library-repository";
@@ -121,6 +122,54 @@ export function useUpdateLibraryEntry(workId: string) {
         queryClient.invalidateQueries({ queryKey: libraryQueryKeys.activity }),
       ]);
     },
+  });
+}
+
+function updateWorkCaches(
+  queryClient: ReturnType<typeof useQueryClient>,
+  workId: string,
+  updatedWork: LibraryWork,
+) {
+  queryClient.setQueryData(libraryQueryKeys.detail(workId), updatedWork);
+  queryClient.setQueryData<LibraryWork[]>(libraryQueryKeys.works, (current = []) =>
+    current.map((work) => (work.id === workId ? updatedWork : work)),
+  );
+}
+
+export function useEditLibraryRecord(workId: string) {
+  const queryClient = useQueryClient();
+  const repository = useLibraryRepository();
+
+  return useMutation({
+    mutationFn: (input: EditLibraryRecordInput) => repository.editLibraryRecord(workId, input),
+    onSuccess: async (updatedWork) => {
+      updateWorkCaches(queryClient, workId, updatedWork);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: libraryQueryKeys.works }),
+        queryClient.invalidateQueries({ queryKey: libraryQueryKeys.detail(workId) }),
+        queryClient.invalidateQueries({ queryKey: libraryQueryKeys.activity }),
+      ]);
+    },
+  });
+}
+
+export function useReplaceWorkArtwork(workId: string) {
+  const queryClient = useQueryClient();
+  const repository = useLibraryRepository();
+
+  return useMutation({
+    mutationFn: (sourcePath: string) => repository.replaceWorkArtwork(workId, sourcePath),
+    onSuccess: (updatedWork) => updateWorkCaches(queryClient, workId, updatedWork),
+  });
+}
+
+export function useRestoreProviderArtwork(workId: string) {
+  const queryClient = useQueryClient();
+  const repository = useLibraryRepository();
+
+  return useMutation({
+    mutationFn: () => repository.restoreProviderArtwork(workId),
+    onSuccess: (updatedWork) => updateWorkCaches(queryClient, workId, updatedWork),
   });
 }
 

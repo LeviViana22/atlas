@@ -11,6 +11,7 @@ import { CollectionArtwork } from "./collection-artwork";
 import { EditCollectionDialog } from "./create-collection-dialog";
 import { formatCollectionUpdated, resolveCollectionWorks } from "./model/collection-works";
 import "./collections.css";
+import "./collection-details.css";
 
 interface CollectionDetailsScreenProps {
   collectionId: string;
