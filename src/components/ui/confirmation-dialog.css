@@ -1,0 +1,107 @@
+.confirmation-dialog__overlay {
+  align-items: center;
+  animation: confirmation-overlay-in 180ms var(--ease-standard);
+  backdrop-filter: blur(10px);
+  background: rgb(5 6 6 / 0.74);
+  display: flex;
+  inset: 0;
+  justify-content: center;
+  padding: var(--space-4);
+  position: fixed;
+  z-index: 110;
+}
+
+.confirmation-dialog__content {
+  animation: confirmation-dialog-in 220ms var(--ease-standard);
+  background: var(--surface-1);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-panel);
+  max-width: 31rem;
+  overflow: hidden;
+  width: calc(100vw - 2rem);
+}
+
+.confirmation-dialog__content:focus {
+  outline: none;
+}
+
+.confirmation-dialog__content > header {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  padding: var(--space-6);
+}
+
+.confirmation-dialog__mark {
+  align-items: center;
+  background: rgb(208 112 95 / 0.1);
+  border: 1px solid rgb(208 112 95 / 0.18);
+  border-radius: var(--radius-round);
+  color: var(--status-warning);
+  display: inline-flex;
+  height: 2.5rem;
+  justify-content: center;
+  width: 2.5rem;
+}
+
+.confirmation-dialog__content h2 {
+  font-size: 0.9rem;
+}
+
+.confirmation-dialog__content p {
+  color: var(--text-tertiary);
+  font-size: 0.69rem;
+  line-height: 1.6;
+  margin-top: var(--space-2);
+}
+
+.confirmation-dialog__content header > button {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  display: inline-flex;
+  height: 2rem;
+  justify-content: center;
+  width: 2rem;
+}
+
+.confirmation-dialog__content > footer {
+  align-items: center;
+  background: var(--surface-0);
+  border-top: 1px solid var(--border-subtle);
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  padding: var(--space-4) var(--space-6);
+}
+
+.confirmation-dialog__content footer > span {
+  color: var(--status-warning);
+  font-size: 0.64rem;
+}
+
+.confirmation-dialog__confirm {
+  background: rgb(208 112 95 / 0.14);
+  border-color: rgb(208 112 95 / 0.24);
+  color: #f0b1a5;
+}
+
+.confirmation-dialog__confirm:hover {
+  background: rgb(208 112 95 / 0.22);
+}
+
+@keyframes confirmation-overlay-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes confirmation-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+}

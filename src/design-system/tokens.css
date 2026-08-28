@@ -1,0 +1,57 @@
+:root {
+  --neutral-0: #ffffff;
+  --neutral-25: #f6f6f2;
+  --neutral-100: #e4e5df;
+  --neutral-300: #a6aaa3;
+  --neutral-500: #6c716c;
+  --neutral-700: #333735;
+  --neutral-800: #202321;
+  --neutral-850: #191b1a;
+  --neutral-900: #121413;
+  --neutral-925: #0d0f0e;
+  --neutral-950: #090a0a;
+
+  --moss-100: #e3ebd4;
+  --moss-300: #c2d4a6;
+  --moss-500: #8fa66f;
+  --moss-800: #34412b;
+
+  --amber-400: #d5ad6f;
+  --red-400: #d87f72;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.5rem;
+  --radius-round: 999px;
+
+  --shadow-soft: 0 14px 40px rgb(0 0 0 / 0.24);
+  --shadow-panel: 0 24px 80px rgb(0 0 0 / 0.42);
+
+  --duration-control: 160ms;
+  --duration-panel: 300ms;
+  --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --z-chrome: 10;
+  --z-panel: 30;
+  --z-popover: 50;
+}
+
+@theme inline {
+  --font-sans: "Inter Variable", "Segoe UI Variable", "Segoe UI", sans-serif;
+  --color-atlas-surface: var(--surface-1);
+  --color-atlas-text: var(--text-primary);
+  --color-atlas-accent: var(--accent);
+  --radius-atlas: var(--radius-md);
+}
